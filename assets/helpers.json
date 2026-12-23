@@ -1,0 +1,356 @@
+[
+{
+"name": "ShoulderHalf_L",
+"parent": "Shoulder_L",
+"head": [
+0.09399,
+1.20986,
+-0.03236
+],
+"tail": [
+0.14399,
+1.20986,
+-0.03236
+],
+"con": {
+"type": "rotation",
+"source": "UpperArm_L",
+"weight": 0.5
+}
+},
+{
+"name": "ElbowBend1_L",
+"parent": "UpperArm_L",
+"head": [
+0.33242,
+1.219,
+-0.031
+],
+"tail": [
+0.38242,
+1.219,
+-0.031
+],
+"con": {
+"type": "roll",
+"source": "LowerArm_L",
+"weight": 0.35,
+"axis": "Y"
+}
+},
+{
+"name": "ElbowBend2_L",
+"parent": "UpperArm_L",
+"head": [
+0.31998,
+1.219,
+-0.02963
+],
+"tail": [
+0.36998,
+1.219,
+-0.02963
+],
+"con": {
+"type": "roll",
+"source": "LowerArm_L",
+"weight": 0.7,
+"axis": "Y"
+}
+},
+{
+"name": "ForearmTwist1_L",
+"parent": "LowerArm_L",
+"head": [
+0.543,
+1.21911,
+-0.02617
+],
+"tail": [
+0.593,
+1.21911,
+-0.02617
+],
+"con": {
+"type": "roll",
+"source": "Hand_L",
+"weight": 0.35,
+"axis": "X"
+}
+},
+{
+"name": "ForearmTwist2_L",
+"parent": "LowerArm_L",
+"head": [
+0.543,
+1.219,
+-0.02636
+],
+"tail": [
+0.593,
+1.219,
+-0.02636
+],
+"con": {
+"type": "roll",
+"source": "Hand_L",
+"weight": 0.7,
+"axis": "X"
+}
+},
+{
+"name": "HipSwing1_L",
+"parent": "Hips",
+"head": [
+0.0719,
+0.86713,
+-0.01129
+],
+"tail": [
+0.06921,
+0.81727,
+-0.01384
+],
+"con": {
+"type": "rotation",
+"source": "UpperLeg_L",
+"weight": 0.35
+}
+},
+{
+"name": "HipSwing2_L",
+"parent": "Hips",
+"head": [
+0.07196,
+0.88009,
+-0.00327
+],
+"tail": [
+0.06927,
+0.83023,
+-0.00582
+],
+"con": {
+"type": "rotation",
+"source": "UpperLeg_L",
+"weight": 0.7
+}
+},
+{
+"name": "KneeBend1_L",
+"parent": "UpperLeg_L",
+"head": [
+0.054,
+0.49137,
+-0.0165
+],
+"tail": [
+0.05311,
+0.44146,
+-0.0193
+],
+"con": {
+"type": "roll",
+"source": "LowerLeg_L",
+"weight": 0.35,
+"axis": "X"
+}
+},
+{
+"name": "KneeBend2_L",
+"parent": "UpperLeg_L",
+"head": [
+0.054,
+0.50289,
+-0.02109
+],
+"tail": [
+0.05311,
+0.45298,
+-0.02389
+],
+"con": {
+"type": "roll",
+"source": "LowerLeg_L",
+"weight": 0.7,
+"axis": "X"
+}
+},
+{
+"name": "ShoulderHalf_R",
+"parent": "Shoulder_R",
+"head": [
+-0.09399,
+1.20986,
+-0.03236
+],
+"tail": [
+-0.14399,
+1.20986,
+-0.03236
+],
+"con": {
+"type": "rotation",
+"source": "UpperArm_R",
+"weight": 0.5
+}
+},
+{
+"name": "ElbowBend1_R",
+"parent": "UpperArm_R",
+"head": [
+-0.33242,
+1.219,
+-0.031
+],
+"tail": [
+-0.38242,
+1.219,
+-0.031
+],
+"con": {
+"type": "roll",
+"source": "LowerArm_R",
+"weight": 0.35,
+"axis": "Y"
+}
+},
+{
+"name": "ElbowBend2_R",
+"parent": "UpperArm_R",
+"head": [
+-0.31998,
+1.219,
+-0.02963
+],
+"tail": [
+-0.36998,
+1.219,
+-0.02963
+],
+"con": {
+"type": "roll",
+"source": "LowerArm_R",
+"weight": 0.7,
+"axis": "Y"
+}
+},
+{
+"name": "ForearmTwist1_R",
+"parent": "LowerArm_R",
+"head": [
+-0.543,
+1.21911,
+-0.02617
+],
+"tail": [
+-0.593,
+1.21911,
+-0.02617
+],
+"con": {
+"type": "roll",
+"source": "Hand_R",
+"weight": 0.35,
+"axis": "X"
+}
+},
+{
+"name": "ForearmTwist2_R",
+"parent": "LowerArm_R",
+"head": [
+-0.543,
+1.219,
+-0.02636
+],
+"tail": [
+-0.593,
+1.219,
+-0.02636
+],
+"con": {
+"type": "roll",
+"source": "Hand_R",
+"weight": 0.7,
+"axis": "X"
+}
+},
+{
+"name": "HipSwing1_R",
+"parent": "Hips",
+"head": [
+-0.0719,
+0.86713,
+-0.01129
+],
+"tail": [
+-0.06921,
+0.81727,
+-0.01384
+],
+"con": {
+"type": "rotation",
+"source": "UpperLeg_R",
+"weight": 0.35
+}
+},
+{
+"name": "HipSwing2_R",
+"parent": "Hips",
+"head": [
+-0.07196,
+0.88009,
+-0.00327
+],
+"tail": [
+-0.06927,
+0.83023,
+-0.00582
+],
+"con": {
+"type": "rotation",
+"source": "UpperLeg_R",
+"weight": 0.7
+}
+},
+{
+"name": "KneeBend1_R",
+"parent": "UpperLeg_R",
+"head": [
+-0.054,
+0.49137,
+-0.0165
+],
+"tail": [
+-0.05311,
+0.44146,
+-0.0193
+],
+"con": {
+"type": "roll",
+"source": "LowerLeg_R",
+"weight": 0.35,
+"axis": "X"
+}
+},
+{
+"name": "KneeBend2_R",
+"parent": "UpperLeg_R",
+"head": [
+-0.054,
+0.50289,
+-0.02109
+],
+"tail": [
+-0.05311,
+0.45298,
+-0.02389
+],
+"con": {
+"type": "roll",
+"source": "LowerLeg_R",
+"weight": 0.7,
+"axis": "X"
+}
+}
+]
