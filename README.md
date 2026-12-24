@@ -22,6 +22,10 @@
 
 ## 뷰어로 보기
 
+**[웹에서 바로 보기](https://youngbin201.github.io/sua/)**
+
+내 컴퓨터에서 돌리려면:
+
 ```bash
 cd viewer && python -m http.server 8000
 ```

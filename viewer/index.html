@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" data-outfits="both" data-wear="uniform" data-hair="A"><head><meta charset="utf-8">
 <title>교복 소녀 캐릭터</title>
-<meta name="claude:search" content="웹에서 돌려 보는 게임용 3D 캐릭터 뷰어입니다. 긴 검은 생머리에 회색 니트 조끼와 남색 체크 치마를 입은 애니메이션풍 교복 소녀 모델을 드래그로 돌리고, 확대하고, 옷(교복 / 흰 나시와 속바지)과 머리 모양(긴 생머리 / 포니테일), 표정과 자세를 바꾸고, 걷기·달리기·춤 동작도 볼 수 있습니다. 흰 스튜디오 배경 옆에 치마 무늬의 남색 조작판이 있습니다. 3D character viewer, VRM model viewer, anime toon shading.">
+<meta name="description" content="웹에서 돌려 보는 게임용 3D 캐릭터 뷰어입니다. 긴 검은 생머리에 회색 니트 조끼와 남색 체크 치마를 입은 애니메이션풍 교복 소녀 모델을 드래그로 돌리고, 확대하고, 옷(교복 / 흰 나시와 속바지)과 머리 모양(긴 생머리 / 포니테일), 표정과 자세를 바꾸고, 걷기·달리기·춤 동작도 볼 수 있습니다. 흰 스튜디오 배경 옆에 치마 무늬의 남색 조작판이 있습니다. 3D character viewer, VRM model viewer, anime toon shading.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
@@ -33,6 +33,7 @@ button[aria-pressed=true]{background:#fff;color:var(--deep);font-weight:700}
 #bar i{display:block;height:100%;width:0;background:var(--navy)}
 :root[data-theme=dark] #bar i{background:var(--hot)}
 .ready #load{display:none}
+#fold{display:none}
 #load.bad{inset:35% 0 auto 0;text-align:center}
 @media(max-width:820px){
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
@@ -41,11 +42,14 @@ button[aria-pressed=true]{background:#fff;color:var(--deep);font-weight:700}
  .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.row button{flex:none}
  h1{font-size:24px}header{left:16px;top:14px;transition:opacity .25s}header p{margin-top:4px;font-size:13px;max-width:8em}header span{display:block}header span+span{margin:0}
  body.near header{opacity:0}
+ #fold{display:block;position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:14px;background:var(--navy);padding:0 16px}
+ .wide aside{display:none}.wide #fold{bottom:max(16px,env(safe-area-inset-bottom,0px))}
 }
 </style></head>
 <body>
 <main><canvas id="view" tabindex="0" aria-label="교복 소녀 3D 모델. 드래그하면 돌아가고, 휠이나 두 손가락으로 확대합니다."></canvas>
 <header><h1>교복 소녀</h1><p id="facts">드래그로 돌리고, 휠로 확대</p></header>
+<button type="button" id="fold" aria-controls="panel" aria-expanded="true">조작판 닫기</button>
 <div id="load" role="status"><span id="msg">모델 받는 중</span><div id="bar"><i></i></div></div></main>
 <aside id="panel" aria-label="조작판"></aside>
 <script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/addons/","@pixiv/three-vrm":"./lib/three-vrm/three-vrm.module.js"}}</script>
