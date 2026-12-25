@@ -26,6 +26,9 @@ npm start
   - 별 마녀: 속치마와 망토 안쪽에 지금 시각의 하늘(새벽·낮·노을·밤)이 뜨고 가끔 별똥별이 지나갑니다. 옷장의 '하늘'에서 하나로 고정할 수도 있습니다. 한쪽만 긴 망토, 떠다니는 책. '별 부르기'를 하면 별이 쏟아지고 치마의 별이 떠오릅니다
   - 폐허 탐사대: 한쪽만 긴 방수 코트와 고글, 따라다니는 드론. '유적 스캔'을 하면 드론이 빛을 쏘아 유물을 찾습니다
   - 여우 무녀: 넓은 소매와 여우 가면, 주위를 도는 여우불. '부적 던지기'를 하면 부적이 날아가 푸른 불로 탑니다
+- 피아노: 바닥에서는 작은 그랜드 피아노를, 창에 앉아서는 무릎 건반을 칩니다. PC에서 노래가 나오면 들리는 음높이를 찾아 그 건반을 치고, 노래가 없으면 그때그때 지어 칩니다(소리는 내지 않습니다). 친 건반에서 빛과 음표가 올라오고, 피아노 색은 옷을 따라 바뀝니다. 소리는 음높이만 계산하고 저장하거나 보내지 않습니다
+- 기지개: 졸다 깨거나 한참 앉아 있던 뒤에 깍지를 끼고 쭉 폅니다(모자를 썼으면 두 팔을 벌려 폅니다)
+- 창틀에 엎드리기: 창 윗변에 엎드려 턱을 괴고 다리를 까딱입니다. 다리는 자리가 넓은 쪽으로 뻗고, 노래가 나오면 박자에 맞춥니다
 - 가끔(끼니때는 더 자주) 햄버거를 먹습니다. 다섯 입에 나눠 먹고 두 손을 모읍니다 (메뉴의 햄버거 먹기로도 가능)
 - 창틀 낚시: 창에 걸터앉아 바탕화면에 사는 물고기와 잡동사니 14종을 낚습니다. 잡은 것은 메뉴의 낚시 도감과 수아 방 어항에 모이고, 큰 놈이 걸리면 끌려 내려가기도 합니다 (기록은 이 PC의 설정 파일에만 저장)
 - 작업표시줄 공장: 화면 아래에서 원석을 캐고, 녹이고, 조립해 상자로 내보냅니다. 상자가 쌓이면 기계가 한 대씩 늘고(레벨 5까지), 가끔 고장 나면 수아가 달려가 렌치로 고칩니다. 고장 난 기계는 직접 눌러 고쳐도 됩니다. 생김새는 세 가지(묵직한 중공업, 빽빽한 자동화 라인, 블록 기계실)이고, 바꿔도 레벨과 상자 수는 그대로입니다. 메뉴의 공장에서 생김새와 위치를 고르거나 끕니다. 자리를 비운 동안에는 고장 나지 않습니다
@@ -33,7 +36,7 @@ npm start
 - 옷 세트: 교복, 겨울 사복, 도서부, 마법학교, 잠옷, 산타, 배달부, 공장장, 코트, 후드티, 소풍(멜빵바지), 한복, 우비, 별 마녀, 폐허 탐사대, 여우 무녀. 긴 코트와 한복 치마는 앉으면 무릎 위로 내려앉습니다
 - 공장장 옷: 안전모·안전 조끼·작업화. 입고 있으면 공장이 조금 빨라지고 더 자주 점검하러 다닙니다
 - 수아 방: 바탕화면에 문을 세우고 들어가 침대에서 자거나, 책·기타·노트북을 하거나, 어항을 봅니다. 창밖 하늘은 지금 시각을 따르고, 방에 있을 때 옷을 고르면 문을 닫고 갈아입습니다. 3분 넘게 자리를 비우면 방 침대에 가서 자고, 돌아오면 일어나 나옵니다 (창에 앉아 있을 때는 그 자리에서 좁니다)
-- 기타·폰·지팡이와 손 자세: `viewer/acts.js` / 책상·책·노트북: `viewer/desk.js` / 햄버거: `viewer/burger.js` / 낚시: `viewer/fish.js`, `viewer/fishlist.js`, `viewer/dex.html` / 방: `viewer/room.js` / 공장: `viewer/factory.js`(생산), `viewer/fac3d.js`(3D 도구), `viewer/fac-heavy.js`·`fac-auto.js`·`fac-block.js`(생김새) / 공장장 도구: `viewer/boss.js` / 헤드폰·빗자루·눈: `viewer/gear.js` / 머리 위 친구: `viewer/rider.js`, `viewer/doggo.js`, `viewer/papu.js`, `viewer/pals.js` / 들기·점프·낙하·착지: `viewer/jump.js` / 말풍선 문구: `viewer/talk.js` / 노래 감지: `viewer/music.js` / 창 위치 읽기: `win32.js`
+- 기타·폰·지팡이와 손 자세: `viewer/acts.js` / 피아노: `viewer/piano.js` / 기지개와 엎드리기: `viewer/lounge.js` / 책상·책·노트북: `viewer/desk.js` / 햄버거: `viewer/burger.js` / 낚시: `viewer/fish.js`, `viewer/fishlist.js`, `viewer/dex.html` / 방: `viewer/room.js` / 공장: `viewer/factory.js`(생산), `viewer/fac3d.js`(3D 도구), `viewer/fac-heavy.js`·`fac-auto.js`·`fac-block.js`(생김새) / 공장장 도구: `viewer/boss.js` / 헤드폰·빗자루·눈: `viewer/gear.js` / 머리 위 친구: `viewer/rider.js`, `viewer/doggo.js`, `viewer/papu.js`, `viewer/pals.js` / 들기·점프·낙하·착지: `viewer/jump.js` / 말풍선 문구: `viewer/talk.js` / 노래 감지: `viewer/music.js` / 창 위치 읽기: `win32.js`
 - 행동 확률과 시간: `viewer/mascot.js`의 `next()`
 - 창 이동, 메뉴, 설정: `main.js`
 - 옷: `viewer/outfits.js`(입히기와 색칠), `viewer/wear-data.js`(종류와 색), `viewer/glasses.js`(안경), `viewer/hat.js`·`viewer/hats.js`(모자), `viewer/slippers.js`(슬리퍼), `viewer/courier.js`(고글과 단말기), `viewer/fx.js`(게임풍 의상의 책·드론·여우불과 전용 동작), `viewer/wardrobe.html`(옷장 창) / 추가 옷 메시와 텍스처는 `python make_wear.py`가 만든다

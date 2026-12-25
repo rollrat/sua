@@ -1,6 +1,6 @@
 // 헤드폰과 빗자루
 import { api } from './app.js';
-import { part, toon, props, DO, POSES, KIND, arm, handRot, fingers, SEAT } from './acts.js';
+import { part, toon, props, DO, POSES, KIND, arm, handRot, fingers, seat, SEAT } from './acts.js';
 const { THREE } = api, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp;
 
 let phones, band; export function makePhones() {
@@ -12,7 +12,7 @@ let phones, band; export function makePhones() {
 let worn = 0; export function headphones(on, dt, hat) { worn = clamp(worn + (on ? dt : -dt) / .35, 0, 1); phones.visible = worn > 0; band.visible = !hat; if (worn) phones.scale.setScalar(1 + (1 - worn) * .35); }
 
 let drift; export function snowdrift(on) {                 // 산타 옷으로 창에 걸터앉으면 창턱에 눈이 쌓인다
-  if (!on) { if (drift) drift.visible = false; return; } if (drift) { drift.visible = true; return; } drift = new THREE.Group(); api.scene.add(drift); const N = 90, C = 13, P = [], I = [];
+  if (!on) { if (drift) drift.visible = false; return; } if (drift) { drift.visible = true; drift.rotation.y = api.state.pose === 'proneF' ? seat.view : 0; return; } drift = new THREE.Group(); api.scene.add(drift); const N = 90, C = 13, P = [], I = [];
   for (let i = 0; i <= N; i++) { const x = (i / N - .5) * 1.5, e = Math.min(1, (.75 - Math.abs(x)) / .28), h = (.030 + .010 * Math.sin(x * 17) + .007 * Math.sin(x * 41 + 1)) * Math.sqrt(Math.max(0, e)) + .001; for (let j = 0; j < C; j++) { const a = j / (C - 1) * Math.PI; P.push(x, SEAT - .004 + h * Math.sin(a) - .014 * Math.max(0, Math.cos(a)) * e, .055 + (.040 + .008 * Math.sin(x * 23)) * Math.cos(a) * Math.max(.05, e)); } }
   for (let i = 0; i < N; i++) for (let j = 0; j < C - 1; j++) { const a = i * C + j; I.push(a, a + C, a + 1, a + 1, a + C, a + C + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); if (g.attributes.normal.getY(5 * C + 6) < 0) { g.setIndex(I.map((_, k) => I[k - k % 3 + 2 - k % 3])); g.computeVertexNormals(); } part(drift, g, toon('#f7f9fd'));
 }
