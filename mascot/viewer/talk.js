@@ -11,5 +11,5 @@ export function chat() {
 }
 export const REST = ['한 시간 넘게 앉아 있었어.\n같이 기지개 켜자!', '눈 좀 쉬게 해 줘.\n먼 데 한번 보고 오자', '꽤 오래 했네.\n물 마시고 올까?'];
 export const PET = ['헤헤', '간지러워', '…조금 더 해도 돼', '기분 좋다'];
-export const OUTFIT = { uniform: '역시 교복이 편해', winter: '따뜻해!', library: '책 냄새 나는 옷이야', magic: '마법 보여 줄까?', pajama: '포근해… 졸려', santa: '선물 받을 사람~', courier: '배달 왔습니다!' };
+export const OUTFIT = { uniform: '역시 교복이 편해', winter: '따뜻해!', library: '책 냄새 나는 옷이야', magic: '마법 보여 줄까?', pajama: '포근해… 졸려', santa: '선물 받을 사람~', courier: '배달 왔습니다!', boss: '안전 제일! 오늘도 가동 시작~' };
 export { pick };

@@ -10,7 +10,7 @@ const block = (g, x, y, z, mat, p) => {               // 상자는 모서리 법
 const roots = {}; let root = null, kind = '', body, eyes = [], legs = [], arms = []; const at = new THREE.Vector3(), fwd = new THREE.Vector3(), st = { y: 0, v: 0, head: null, hv: 0, sq: 0, sqv: 0, act: '', t: 0, wait: 2, yaw: 0, yawT: 0, x: 0, blink: 3, walk: 0, spin: 0, amp: 0, ph: 0, jig: 0 };
 export const rider = st;
 // 모자마다 앉는 자리: [x, y, z, 크기]
-const SEATS = { none: [0, .226, -.004, 1], santa: [.034, .338, -.012, .82], night: [.034, .338, -.012, .82], wizard: [-.150, .172, .060, .62] };
+const SEATS = { none: [0, .226, -.004, 1], santa: [.034, .338, -.012, .82], night: [.034, .338, -.012, .82], helmet: [0, .286, -.004, .92], wizard: [-.150, .172, .060, .62] };
 function makeClawd() {
   const root = new THREE.Group(); body = new THREE.Group(); root.add(body); const skin = toon('#d97757'), dark = toon('#241a18');
   block(body, 11, 6.6, 7, skin, [0, 5.3 * u, 0]);

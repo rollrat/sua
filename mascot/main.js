@@ -10,9 +10,9 @@ const SIZES = [['작게', 320], ['보통', 480], ['크게', 680], ['아주 크�
 const DO = { '놀기': [['기타 치기', 'guitar'], ['폰 보기', 'phone'], ['홀로그램 단말기', 'pad'], ['햄버거 먹기', 'burger'], ['창틀 낚시', 'fish'], ['책 읽기', 'read'], ['노트북 하기', 'laptop'], ['공부하기', 'study'], ['마법 쓰기', 'spell'], ['빗자루 타기', 'broom'], ['졸기', 'sleep'], ['창에 걸터앉기', 'climb']], '수아 방': [['방에 들어가기', 'room'], ['방에서 낮잠', 'room:sleep'], ['어항 보기', 'room:fish'], ['랜덤으로 갈아입기', 'room:dress'], ['방에서 나오기', 'leave']], '걷기·달리기': [['걷기', 'walk'], ['달리기', 'run_loop']], '춤': [['춤 1', 'dance1'], ['춤 2', 'dance2'], ['춤 3', 'dance3']], '포즈': [['서 있기', 'idle'], ['브이', 'd_vsign'], ['머리 위 하트', 'd_heart'], ['냥 포즈', 'd_paw'], ['하늘 콕', 'd_point'], ['크로스 스텝', 'd_cross'], ['한 발 턴', 'd_turn'], ['응원 점프', 'd_cheer'], ['손 허리', 'hips'], ['팔짱', 'crossed'], ['뒷짐', 'behind'], ['기지개', 'stretch'], ['쪼그려 앉기', 'crouchK'], ['무릎 꿇고 앉기', 'kneel']] };
 const FACES = [['기본', ''], ['미소', 'smile'], ['활짝', 'laugh'], ['부끄러움', 'shy'], ['우쭐', 'smug'], ['삐짐', 'pout'], ['시큰둥', 'deadpan'], ['놀람', 'surprised'], ['윙크', 'winkLeft']];
 const file = () => path.join(app.getPath('userData'), 'mascot.json');
-const cfg = { size: 480, look: null, auto: true, gravity: true, top: true, hear: true, night: true, day: null, slept: '', talk: true, x: null, y: null };
+const cfg = { size: 480, look: null, auto: true, gravity: true, top: true, hear: true, night: true, day: null, slept: '', talk: true, fac: { on: true, at: 'left', n: 0 }, x: null, y: null };
 const speed = { x: 0, y: 0 }; let home = null, back = 0, dropped = false;                                  // home: 사용자가 직접 앉혀 둔 창과 자리.  가려지거나 최소화되면 내려왔다가 다시 보이면 돌아간다
-let win, tray, ward = null, dex = null, x = 0, y = 0, vy = 0, walk = 0, press = null, held = false, shown = '', last = 0, perch = null, hop = null, flight = null, self = 0, falling = false, catching = false, idle = 0, low = false; const seen = {};
+let win, tray, ward = null, dex = null, fac = null, facNow = null, facTold = '', facHit = false, x = 0, y = 0, vy = 0, walk = 0, press = null, held = false, shown = '', last = 0, perch = null, hop = null, flight = null, self = 0, falling = false, catching = false, idle = 0, low = false; const seen = {};
 const mineFile = () => path.join(app.getPath('userData'), 'mine.json'); let mine = [], naming = null;
 const saveMine = () => { try { fs.writeFileSync(mineFile(), JSON.stringify(mine)); } catch (e) { console.error(e); } if (ward) ward.webContents.send('mine', mine); };
 const save = () => { try { fs.writeFileSync(file(), JSON.stringify({ ...cfg, x, y })); } catch (e) { console.error(e); } };
@@ -76,8 +76,8 @@ function tick() {                                          // 창 위치: 들고
   }
   const on = perch || hop?.h && hop.k > .5 && hop; const up = cfg.top || !!on; if (win.isAlwaysOnTop() !== up) win.setAlwaysOnTop(up); if (on && every('above', 30) && w32.above(on.h, self)) win.moveTop();          // 다리가 늘 그 창 앞으로 내려오게
   const ev = 1 - Math.exp(-dt * 30); if (dt > 0) { speed.x += ((x - x0) / dt / px(1) - speed.x) * ev; speed.y += ((y - y0) / dt / px(1) - speed.y) * ev; }
-  const b = box(), k = JSON.stringify(b); if (k !== shown) { shown = k; win.setBounds(b); }
-  send('state', { cx: c.x - b.x, cy: c.y - b.y, held, air, vx: speed.x, vy: hop ? hop.vy : vy ? vy / px(1) : speed.y, hop: hop ? { k: hop.k, wait: hop.wait > 0, sit: !!hop.h, dir: Math.sign((hop.to ? hop.to.x : spot(hop)?.x ?? hop.x) - hop.x) } : null, edge, auto: cfg.auto, pressed: !!press, perch: !!perch, pin: !!perch && home?.h === perch.h, idle, low, fly: flight ? flight.dir : 0, dress: !!ward, talk: cfg.talk, over: ((a, r) => a.width < r * 2 ? 0 : Math.min(0, x - a.x - r) || Math.max(0, x - a.x - a.width + r))(area(), px(.9)) });
+  if (fac) mindFactory(c, every); const b = box(), k = JSON.stringify(b); if (k !== shown) { shown = k; win.setBounds(b); }
+  send('state', { cx: c.x - b.x, cy: c.y - b.y, held, air, vx: speed.x, vy: hop ? hop.vy : vy ? vy / px(1) : speed.y, hop: hop ? { k: hop.k, wait: hop.wait > 0, sit: !!hop.h, dir: Math.sign((hop.to ? hop.to.x : spot(hop)?.x ?? hop.x) - hop.x) } : null, edge, auto: cfg.auto, pressed: !!press, perch: !!perch, pin: !!perch && home?.h === perch.h, idle, low, fly: flight ? flight.dir : 0, dress: !!ward, talk: cfg.talk, x, fac: !!facNow && a.x === home1().x && a.y === home1().y, over: ((a, r) => a.width < r * 2 ? 0 : Math.min(0, x - a.x - r) || Math.max(0, x - a.x - a.width + r))(area(), px(.9)) });
 }
 function release() { if (!press) return; const was = held; press = null; held = false; if (was) { if (!place()) catching = dropped = true; save(); } else send('poke'); }
 function wardrobe() {                                      // 옷장 창: 캐릭터 옆, 자리가 있는 쪽에 연다
@@ -91,15 +91,37 @@ function openDex() {                                        // 낚시 도감 창
 }
 const tellDex = () => { send('dex', cfg.catch || {}); if (dex) dex.webContents.send('dex', cfg.catch || {}); };
 ipcMain.on('dex', tellDex); ipcMain.on('caught', (_, v) => { if (!v || !/^[a-z]{2,10}$/.test(v.id) || !(v.cm > 0 && v.cm < 999)) return; const c = cfg.catch ||= {}, o = c[v.id] ||= { n: 0, best: 0, first: new Date().toLocaleDateString('sv') }; o.n++; o.best = Math.max(o.best, v.cm); save(); tellDex(); });
-function set(k, v) { cfg[k] = v; if (k === 'hear') send('hear', v); save(); tray.setContextMenu(menu()); }
+// ---------------------------------------------------------------- 작업표시줄 공장: 화면 아래에 깔리는 창.  고장 난 기계 위에서만 마우스를 받는다
+function factory() {
+  if (!cfg.fac.on) { if (fac) fac.destroy(); fac = facNow = null; return send('fac', null); } if (fac) return;
+  fac = new BrowserWindow({ width: 400, height: 200, show: false, transparent: true, frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, focusable: false, hasShadow: false, skipTaskbar: true, alwaysOnTop: cfg.top, backgroundColor: '#00000000', title: '수아 공장', webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false } }); fac.id_ = Number(fac.getNativeWindowHandle().readBigUInt64LE());
+  fac.setIgnoreMouseEvents(true); facHit = false; facTold = ''; fac.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); fac.webContents.on('will-navigate', e => e.preventDefault()); fac.webContents.on('console-message', e => { if (e.level === 'error') console.log(e.level, e.message); }); fac.loadURL('sua://app/factory.html');
+}
+const home1 = () => screen.getPrimaryDisplay().workArea;
+function lay() {                                           // 공장 창을 놓고, 기계가 화면 어디에 있는지 수아에게 알린다
+  if (!fac || !facNow) return; const a = home1(), u = Math.min(px(1), a.width / facNow.len), w = Math.round(u * facNow.len), h = Math.round(u * 1.02), left = a.x + Math.round((a.width - w) * ({ left: 0, center: .5, right: 1 }[cfg.fac.at] ?? 0)), b = { x: left, y: a.y + a.height - h, width: w, height: h }; if (JSON.stringify(b) !== JSON.stringify(fac.getBounds())) fac.setBounds(b); if (!fac.isVisible()) { fac.showInactive(); win.moveTop(); }
+  facNow.sx = left + facNow.x * w; facNow.u = u; facNow.top = b.y; send('fac', { level: facNow.level, boxes: facNow.boxes, broken: facNow.broken, x: facNow.sx, at: facNow.at.map(q => left + q * w), lo: a.x + cfg.size * .12, hi: a.x + a.width - cfg.size * .12 });
+}
+function mindFactory(c, every) {                           // tick마다: 마우스를 받을지, 앞뒤 순서, 자리를 비웠는지
+  const hit = !!facNow && facNow.broken >= 0 && Math.abs(c.x - facNow.sx) < facNow.u * .22 && c.y > facNow.top + facNow.u * .45 && c.y < facNow.top + facNow.u * 1.02; if (hit !== facHit) { facHit = hit; fac.setIgnoreMouseEvents(!hit); }
+  if (!every('fac', 500)) return; if (fac.isAlwaysOnTop() !== cfg.top) fac.setAlwaysOnTop(cfg.top); if (w32 && fac.isVisible() && w32.above(fac.id_, self)) win.moveTop(); const s = { boss: cfg.look?.outer === 'work' || cfg.look?.hat === 'helmet', away: idle > 150 }, k = JSON.stringify(s); if (facNow && k !== facTold) { facTold = k; fac.webContents.send('fac', s); }
+}
+ipcMain.on('fac', (e, v) => {
+  if (!fac || e.sender !== fac.webContents) return; if (v === 'ready') return fac.webContents.send('fac', { boxes: cfg.fac.n }); if (!v || !Number.isInteger(v.boxes) || !(v.len > 1 && v.len < 20) || !Array.isArray(v.at)) return;
+  facNow = { ...v }; if (v.boxes > cfg.fac.n) { cfg.fac.n = v.boxes; save(); } lay();
+});
+ipcMain.on('fixed', (_, i) => { if (fac && Number.isInteger(i)) fac.webContents.send('fac', { fix: i }); }); ipcMain.on('boost', () => { if (fac) fac.webContents.send('fac', { boost: 60 }); });
+const setFac = o => { Object.assign(cfg.fac, o); save(); factory(); lay(); tray.setContextMenu(menu()); };
+function set(k, v) { cfg[k] = v; if (k === 'hear') send('hear', v); if (k === 'size') lay(); save(); tray.setContextMenu(menu()); }
 function menu() {
   const check = (label, k) => ({ label, type: 'checkbox', checked: cfg[k], click: i => set(k, i.checked) });
   return Menu.buildFromTemplate([
     ...Object.entries(DO).map(([label, L]) => ({ label, submenu: L.map(([label, pose]) => ({ label, click: () => send('do', { pose }) })) })),
     ...(home ? [{ label: '창에서 내려오기', click: down }] : []),
+    { label: '공장', submenu: [{ label: '작업표시줄 공장 돌리기', type: 'checkbox', checked: cfg.fac.on, click: i => setFac({ on: i.checked }) }, { label: '점검하러 가기', enabled: cfg.fac.on, click: () => send('do', { pose: 'factory' }) }, { type: 'separator' }, ...[['왼쪽에', 'left'], ['가운데에', 'center'], ['오른쪽에', 'right']].map(([label, at]) => ({ label, type: 'radio', checked: cfg.fac.at === at, click: () => setFac({ at }) })), { type: 'separator' }, { label: `내보낸 상자 ${cfg.fac.n}개`, enabled: false }] },
     { label: '공부 타이머', submenu: [...[25, 50].map(n => ({ label: `${n}분 집중, 5분 휴식`, click: () => send('do', { timer: n }) })), { type: 'separator' }, { label: '그만하기', click: () => send('do', { timer: 0 }) }] },
     { label: '표정', submenu: FACES.map(([label, expr]) => ({ label, click: () => send('do', { expr }) })) }, { type: 'separator' },
-    { label: '옷장 열기', click: wardrobe }, { label: `낚시 도감 (${Object.keys(cfg.catch || {}).length}/14)`, click: openDex }, { label: '옷 세트', submenu: [['교복', 'uniform'], ['겨울 사복', 'winter'], ['도서부', 'library'], ['마법학교', 'magic'], ['잠옷', 'pajama'], ['산타', 'santa'], ['심야 배달부', 'courier'], ['랜덤', 'random']].map(([label, v]) => ({ label, click: () => send('do', { preset: v }) })) },
+    { label: '옷장 열기', click: wardrobe }, { label: `낚시 도감 (${Object.keys(cfg.catch || {}).length}/14)`, click: openDex }, { label: '옷 세트', submenu: [['교복', 'uniform'], ['겨울 사복', 'winter'], ['도서부', 'library'], ['마법학교', 'magic'], ['잠옷', 'pajama'], ['산타', 'santa'], ['심야 배달부', 'courier'], ['공장장', 'boss'], ['랜덤', 'random']].map(([label, v]) => ({ label, click: () => send('do', { preset: v }) })) },
     { label: '머리', submenu: [['긴 생머리', 'A'], ['포니테일', 'P'], ['양갈래', 'T'], ['땋은 양갈래', 'R'], ['단발', 'B'], ['낮은 똥머리', 'N']].map(([label, v]) => ({ label, type: 'radio', checked: (cfg.look?.hair || 'A') === v, click: () => send('do', { part: { hair: v } }) })) },
     { label: '머리 위 친구', submenu: [['없음', 'none'], ['클로드', 'clawd'], ['도마뱀 강아지', 'doggo'], ['파풀라투스', 'papu']].map(([label, v]) => ({ label, type: 'radio', checked: (cfg.look?.rider || 'none') === v, click: () => send('do', { part: { rider: v } }) })) },
     { label: '크기', submenu: SIZES.map(([label, v]) => ({ label, type: 'radio', checked: cfg.size === v, click: () => set('size', v) })).concat([{ type: 'separator' }, { label: '조금 크게', click: () => resize(2) }, { label: '조금 작게', click: () => resize(-2) }, { label: '수아 위에서 Ctrl+휠로도 바뀜', enabled: false }]) }, { type: 'separator' },
@@ -108,7 +130,7 @@ function menu() {
   ]);
 }
 app.whenReady().then(() => {
-  try { Object.assign(cfg, JSON.parse(fs.readFileSync(file(), 'utf8'))); } catch { /* 첫 실행 */ }
+  try { Object.assign(cfg, JSON.parse(fs.readFileSync(file(), 'utf8'))); } catch { /* 첫 실행 */ } { const f = cfg.fac || {}; cfg.fac = { on: f.on !== false, at: ['left', 'center', 'right'].includes(f.at) ? f.at : 'left', n: Number.isInteger(f.n) && f.n >= 0 ? f.n : 0 }; }
   try { const m = JSON.parse(fs.readFileSync(mineFile(), 'utf8')); if (Array.isArray(m)) mine = m.filter(x => x && x.look && typeof x.name === 'string' && /^data:image\/png;base64,[\w+/=]+$/.test(x.img)); } catch { /* 아직 없음 */ }
   const root = path.join(__dirname, 'viewer');
   protocol.handle('sua', r => { const p = path.normalize(path.join(root, decodeURIComponent(new URL(r.url).pathname))); return p.startsWith(root + path.sep) ? net.fetch(pathToFileURL(p).href) : new Response('', { status: 403 }); });
@@ -118,10 +140,10 @@ app.whenReady().then(() => {
   self = Number(win.getNativeWindowHandle().readBigUInt64LE()); win.setIgnoreMouseEvents(true); win.once('ready-to-show', () => win.showInactive()); win.on('blur', release);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.on('console-message', e => { if (e.level === 'error') console.log(e.level, e.message); });
-  win.webContents.on('did-finish-load', () => { send('dex', cfg.catch || {}); if (cfg.hear) win.webContents.executeJavaScript('mascot.listen(true)', true).catch(e => console.error(e)); });
+  win.webContents.on('did-finish-load', () => { send('dex', cfg.catch || {}); factory(); lay(); if (cfg.hear) win.webContents.executeJavaScript('mascot.listen(true)', true).catch(e => console.error(e)); });
   win.loadURL('sua://app/index.html?' + new URLSearchParams(cfg.look ? { look: JSON.stringify(cfg.look), hair: cfg.look.hair || 'A' } : { outfit: cfg.outfit || 'uniform', hair: cfg.hair || 'A' }));
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png'))); tray.setToolTip('sua'); tray.setContextMenu(menu()); tray.on('right-click', () => tray.setContextMenu(menu()));
-  setTimeout(bedtime, 8000); setInterval(bedtime, 60000); last = performance.now(); setInterval(() => { if (performance.now() - last > 40) tick(); }, 16);          // 평소에는 화면이 한 장 그려질 때마다 움직인다 (윈도우 타이머는 31ms까지 늘어져서 끊겨 보인다)
+  screen.on('display-metrics-changed', lay); setTimeout(bedtime, 8000); setInterval(bedtime, 60000); last = performance.now(); setInterval(() => { if (performance.now() - last > 40) tick(); }, 16);          // 평소에는 화면이 한 장 그려질 때마다 움직인다 (윈도우 타이머는 31ms까지 늘어져서 끊겨 보인다)
 });
 ipcMain.on('frame', tick); ipcMain.on('size', (_, v) => resize(Math.sign(v))); ipcMain.on('fly', (_, v) => fly(Math.max(3, Math.min(120, +v || 20)))); ipcMain.on('land', () => { if (flight) flight.sec = 0; });
 ipcMain.on('walk', (_, v) => { walk = v; });
