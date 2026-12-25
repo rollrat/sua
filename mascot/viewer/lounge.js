@@ -1,6 +1,6 @@
 // 쉬는 몸짓: 기지개(서서, 앉아서, 무릎 꿇고)와 창 윗변에 엎드려 턱 괴기
 import { api } from './app.js';
-import { DO, POSES, KIND, extra, look, turn, arm, handRot, fingers, seat, SEAT, music } from './acts.js';
+import { DO, POSES, KIND, extra, look, turn, arm, handRot, fingers, seat, SEAT, music, clock } from './acts.js';
 import * as fits from './outfits.js';
 const { THREE, state } = api, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, S = Math.sin, ease = k => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), mix = (a, b, k) => a + (b - a) * k;
 let mine = null; const mouth = o => { state.target = mine = o; }; extra.push(() => { if (mine && !/^(yawn|prone)$/.test(KIND[state.pose])) { if (state.target === mine) state.target = {}; mine = null; } });          // 끝나면 표정을 돌려놓는다
@@ -31,9 +31,9 @@ KIND.proneF = 'prone'; export function makeProne() {
   api.clips.proneF = { id: 'proneF', loop: false, dur: 0, keys: [{ t: 0, hips: V(0, SEAT + PRONE.hip + DOWN * PRONE.z - .88, PRONE.z), rot }] };
 }
 DO.prone = (t, w, dt) => {
-  const B = api.bones, b = music.on ? music.bpm / 60 * Math.PI : 0, tap = t * (b ? Math.min(7, b) : 2.3);
+  const B = api.bones, beat = music.on, tap = beat ? (clock + .5) * Math.PI : t * 2.3, slow = beat ? S(clock * Math.PI / 2) : 0, dn = beat ? .5 + .5 * Math.cos(clock * 2 * Math.PI) : 0;
   const cross = ease((S(t * .21) - .1) * 3), a = .34 * S(tap), c = .34 * S(tap + Math.PI * (1 - cross)); turn('LowerLeg_L', a * (1 - .5 * cross), 0, 0, 1); turn('LowerLeg_R', c * (1 - .5 * cross) - .16 * cross, 0, 0, 1); for (const [s, k] of [['_L', 1], ['_R', -1]]) { turn('UpperLeg' + s, 0, 0, -k * .10 * cross, 1); turn('Foot' + s, .22 * S(tap * .5 + k), 0, 0, 1); }
-  const tilt = .10 * S(t * .43) + .05 * S(t * 1.1); turn('Neck', look.y * .22, look.x * .30, tilt * .4, w); turn('Head', look.y * .25, look.x * .36, tilt * .6, w); B.Hips.updateWorldMatrix(true, true);
+  const tilt = beat ? .13 * slow : .10 * S(t * .43) + .05 * S(t * 1.1); if (beat) { turn('Chest', 0, 0, .035 * slow, w); turn('Neck', .05 * dn, 0, 0, w); } turn('Neck', look.y * .22, look.x * .30, tilt * .4, w); turn('Head', look.y * .25, look.x * .36, tilt * .6, w); B.Hips.updateWorldMatrix(true, true);
   const H = B.Head.matrixWorld, d = (x, y, z) => V(x, y, z).transformDirection(H);          // 손바닥으로 턱과 볼을 받친다
   for (const L of [true, false]) { const s = L ? 1 : -1; arm(L, V(s * .058, -.072, .050).applyMatrix4(H), handRot(L, d(s * .30, .92, -.12), d(-s * .72, .30, -.42)), V(s * .42, -1, .30), 1); fingers(L, [[.30, .40, .25], [.34, .45, .3], [.42, .52, .3], [.50, .58, .35]], [.25, .1, 0], 1, .08); }
 };

@@ -79,7 +79,7 @@ const tip = V(); export const wand = { on: false, burst: false, tip };
 export const extra = [], DO = {}, POSES = [['sitE', 'sit'], ['guitarS', 'sit'], ['phoneS', 'sit'], ['sleepS', 'sit'], ['guitarK', 'kneel'], ['crouchK', 'squat'], ['sleepK', 'kneel'], ['phone', 'stand'], ['spell', 'stand'], ['spellS', 'sit']];          // 다른 파일이 더 넣는다: DO는 종류마다 손과 소품을 놓는 함수, POSES는 [이름, 바탕 자세]
 export const KIND = { lieB: 'sleep', spell: 'wand', spellS: 'wand', guitarK: 'guitar', guitarS: 'guitar', phone: 'phone', phoneS: 'phone', sleepK: 'sleep', sleepS: 'sleep', sitE: 'sit', crouchK: 'crouch' }, SITS = /S$|E$|^broom$/; export const turn = (n, x, y, z, w) => bones[n].quaternion.premultiply(E(x * w, y * w, z * w));
 export const kindOf = id => KIND[id];
-let clock = 0, seen = '', age = 0; export const music = { on: false, bpm: 0, beat: 0 };
+let seen = '', age = 0; export let clock = 0; export const recount = () => { clock = 0; }, under = [], music = { on: false, bpm: 0, at: 0, lock: 0, level: 1, hush: false, drop: 0 };          // clock: 지금까지 센 박자.  at: 가장 최근 '쿵'의 시각(ms), level: 노래의 세기 0~2, drop: 이 시각까지는 터지는 부분
 function overlay(kind, t, w, dt, look) {
   const s = Math.sin; if (!kind) return;
   turn('Spine', .008 * s(t * 1.55), .012 * s(t * .62), .006 * s(t * .62), w); turn('Chest', -.012 * s(t * 1.55), .010 * s(t * .62), 0, w);
@@ -88,7 +88,7 @@ function overlay(kind, t, w, dt, look) {
   if (kind === 'guitar') { const b = clock * Math.PI; turn('Head', .10 + .05 * Math.abs(s(b)), -.10, .05 * s(b / 2), w); turn('Neck', .05, -.06, .03 * s(b / 2), w); turn('Chest', 0, 0, .018 * s(b / 2), w); }
   if (kind === 'phone') { turn('Neck', .16, -.03, 0, w); turn('Head', .20, -.05, .03 * s(t * .7), w); }
   if (kind === 'sleep') { const n = (t % 5.2) / 5.2, nod = n < .8 ? ease(n / .8) : 1 - ease((n - .8) / .2); turn('Neck', .10 + .16 * nod, 0, .05, w); turn('Head', .12 + .26 * nod, 0, .08 + .04 * nod, w); turn('Spine', .05 * nod, 0, .02 * nod, w); if (state.pose !== 'lieB') for (const sd of ['_L', '_R']) turn('UpperArm' + sd, -(.03 + .06 * nod) * (state.pose === 'sleepS' ? .3 : 1), 0, 0, w); }          // 고개를 떨구는 만큼 팔을 들어 손이 허벅지에 파묻히지 않게 한다
-  bones.UpperChest.updateWorldMatrix(true, true); if (kind === 'guitar') playGuitar(clock, w, dt); else if (kind === 'phone') holdPhone(t, w); else if (kind === 'wand') castSpell(t, w); else DO[kind]?.(t, w, dt);
+  for (const f of under) f(kind, w, dt); bones.UpperChest.updateWorldMatrix(true, true); if (kind === 'guitar') playGuitar(clock, w, dt); else if (kind === 'phone') holdPhone(t, w); else if (kind === 'wand') castSpell(t, w); else DO[kind]?.(t, w, dt);
 }
 export const seat = { indoors: false, view: 0 };                     // 방 안 침대에 앉을 때는 창 모서리로 가리지 않는다
 export const SEAT = .4128;                                 // 앉은 면의 높이(m). main.js의 SEAT와 같다
@@ -107,13 +107,12 @@ export function setup() {
   }
   state.pose = was; for (const [b, q] of keep) b.quaternion.copy(q); bones.Hips.position.copy(hip); bones.Hips.updateWorldMatrix(true, true);
 }
-export const look = { x: 0, y: 0, tx: 0, ty: 0, pet: 0, side: 0 }; let pet = 0, bob = 0;          // pet: 쓰다듬는 중(0~1), side: 손이 있는 쪽
+export const look = { x: 0, y: 0, tx: 0, ty: 0, pet: 0, side: 0 }; let pet = 0;          // pet: 쓰다듬는 중(0~1), side: 손이 있는 쪽
 api.over = dt => {                                         // 원래 자세가 정해진 뒤, 머리카락과 치마를 계산하기 전
   if (state.pose !== seen) { seen = state.pose; age = 0; } age += dt; const kind = KIND[seen], f = 1 - Math.exp(-dt * 4); look.x += (look.tx - look.x) * f; look.y += (look.ty - look.y) * f;
-  clock = music.on && music.bpm ? clock + dt * music.bpm / 60 : clock + dt * 96 / 60;
+  clock = music.on && music.bpm ? clock + dt * music.bpm / 60 : clock + dt * 96 / 60; if (music.on && music.at && music.lock) { const e = (performance.now() - music.at) / 6e4 * music.bpm - clock; clock += (e - Math.round(e)) * (1 - Math.exp(-dt * 3)); }          // 정수가 되는 순간이 '쿵'과 겹치게 조금씩 당긴다
   overlay(kind, age, ease(clamp((age - .15) / .6, 0, 1)), dt, look);
   pet += (look.pet - pet) * (1 - Math.exp(-dt * 7)); if (pet > .01) { turn('Neck', .06, 0, -.05 * look.side, pet); turn('Head', .10 + .02 * Math.sin(age * 5), 0, -.13 * look.side, pet); }
-  bob += ((music.on && seen === 'idle' ? 1 : 0) - bob) * (1 - Math.exp(-dt * 3)); if (bob > .01) { const b = clock * Math.PI; turn('Head', .03 + .07 * Math.abs(Math.sin(b)), 0, .05 * Math.sin(b / 2), bob); turn('Chest', 0, 0, .02 * Math.sin(b / 2), bob); }          // 노래에 맞춰 까딱
   for (const f of extra) f(dt);          // 자세가 바뀌어도 이어지는 움직임 (jump.js)
   const flat = seen === 'proneF'; ledge.visible = (flat ? age > .1 : /S$|E$/.test(seen) && age > .35) && !seat.indoors; shade.visible = ledge.visible && !flat; if (flat) { ledge.scale.z = .01; ledge.rotation.y = seat.view; ledge.position.set(.073 * Math.sin(seat.view), SEAT / 2, .073 * Math.cos(seat.view)); } else if (ledge.scale.z < 1) { ledge.scale.z = 1; ledge.rotation.y = 0; ledge.position.set(0, SEAT / 2, .073 - .35); }          // 엎드리면 몸이 창 뒤로 뻗으므로 앞면만 남긴다
   for (const p in props) { const k = kind === p ? ease(clamp((age - .3) / .3, 0, 1)) : 0; props[p].visible = k > 0; if (k) props[p].scale.setScalar(Math.max(.01, k)); }
