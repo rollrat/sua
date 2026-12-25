@@ -87,7 +87,7 @@ function overlay(kind, t, w, dt, look) {
   if (SITS.test(state.pose)) for (const [sd, p] of [['_L', 0], ['_R', 2.4]]) turn('LowerLeg' + sd, .16 * s(t * 1.9 + p) - .04, 0, 0, w * (kind === 'sleep' ? .15 : .55 + .45 * s(t * .23)));
   if (kind === 'guitar') { const b = clock * Math.PI; turn('Head', .10 + .05 * Math.abs(s(b)), -.10, .05 * s(b / 2), w); turn('Neck', .05, -.06, .03 * s(b / 2), w); turn('Chest', 0, 0, .018 * s(b / 2), w); }
   if (kind === 'phone') { turn('Neck', .16, -.03, 0, w); turn('Head', .20, -.05, .03 * s(t * .7), w); }
-  if (kind === 'sleep') { const n = (t % 5.2) / 5.2, nod = n < .8 ? ease(n / .8) : 1 - ease((n - .8) / .2); turn('Neck', .10 + .16 * nod, 0, .05, w); turn('Head', .12 + .26 * nod, 0, .08 + .04 * nod, w); turn('Spine', .05 * nod, 0, .02 * nod, w); }
+  if (kind === 'sleep') { const n = (t % 5.2) / 5.2, nod = n < .8 ? ease(n / .8) : 1 - ease((n - .8) / .2); turn('Neck', .10 + .16 * nod, 0, .05, w); turn('Head', .12 + .26 * nod, 0, .08 + .04 * nod, w); turn('Spine', .05 * nod, 0, .02 * nod, w); if (state.pose !== 'lieB') for (const sd of ['_L', '_R']) turn('UpperArm' + sd, -(.03 + .06 * nod) * (state.pose === 'sleepS' ? .3 : 1), 0, 0, w); }          // 고개를 떨구는 만큼 팔을 들어 손이 허벅지에 파묻히지 않게 한다
   bones.UpperChest.updateWorldMatrix(true, true); if (kind === 'guitar') playGuitar(clock, w, dt); else if (kind === 'phone') holdPhone(t, w); else if (kind === 'wand') castSpell(t, w); else DO[kind]?.(t, w, dt);
 }
 export const seat = { indoors: false };                     // 방 안 침대에 앉을 때는 창 모서리로 가리지 않는다
