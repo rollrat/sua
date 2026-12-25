@@ -7,7 +7,7 @@ const { THREE } = api, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = THRE
 const N = 37, WHITES = 22, W = .021, HALF = WHITES * W / 2, STEP = [0, .5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6], at = k => Math.floor(k / 12) * 7 + STEP[k % 12], black = k => at(k) % 1 > 0, xOf = p => HALF - (p + .5) * W;          // 건반 번호 0(낮은 도)~36.  낮은 음이 수아의 왼쪽(+X)
 const ROWS = 64, RATE = 34;                                // 올라가는 빛: 건반마다 한 칸, 시간마다 한 줄
 // 옷에 맞춘 색: 몸통, 테두리, 다리, 안쪽, 빛 세 가지(낮은 음에서 높은 음으로), 음표 모양(0 음표, 1 별, 2 불꽃)
-const LOOKS = {
+export const LOOKS = {
   plain: ['#f4ede2', '#d9ad5b', '#a8714a', '#e8c27a', ['#ff9db8', '#ffd27a', '#86c8ff'], 0], dark: ['#3a2b2a', '#d9ad5b', '#2c2020', '#e8c27a', ['#ffcf70', '#ff9a5a', '#fff0b8'], 1], star: ['#2f2f6b', '#e6b84b', '#26264f', '#5a55b0', ['#9a7bff', '#7fc4ff', '#ffe08a'], 1],
   fox: ['#a83238', '#e2b04a', '#5e1d24', '#fbf4e6', ['#5aa5ff', '#8fe6ff', '#ffb27a'], 2], relic: ['#8a6a4a', '#5fc9c4', '#5d4632', '#d9c7a0', ['#4de0dc', '#a8f5d8', '#ffd08a'], 0], neon: ['#2b2d38', '#c7ff38', '#22242c', '#4a4e5e', ['#c7ff38', '#5cf0ff', '#ff6ad5'], 0],
   work: ['#ee8a34', '#f4d04a', '#4a5b7c', '#c9ccd6', ['#ffb648', '#ffe27a', '#8fd0f5'], 0], santa: ['#b5212b', '#f8f5f0', '#6d3a26', '#e8c27a', ['#ff7d7d', '#fff3d0', '#7fd69a'], 1], night: ['#bcd4f2', '#fff6df', '#8fa6cc', '#fff0c2', ['#a9c4ff', '#e6c8ff', '#ffe6a8'], 1] };

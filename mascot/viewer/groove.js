@@ -13,7 +13,7 @@ extra.push(() => { if (mine && KIND[state.pose] !== 'groove') { if (state.target
 // 다리 IK: 발을 바닥의 정한 자리에 두고 무릎은 앞으로 굽힌다
 const M = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qp = new THREE.Quaternion();
 const aim = (q, dir, fwd) => { const y = dir.clone().negate(), z = fwd.clone().addScaledVector(y, -fwd.dot(y)).normalize(); return q.setFromRotationMatrix(M.makeBasis(V().crossVectors(y, z), y, z)); };
-function leg(s, ankle, yaw, point, w) {
+export function leg(s, ankle, yaw, point, w) {
   const B = api.bones, U = B['UpperLeg' + s], L = B['LowerLeg' + s], F = B['Foot' + s], a = L.position.length(), b = F.position.length(), h = U.getWorldPosition(V()), D = ankle.clone().sub(h), d = clamp(D.length(), .1, a + b - .0015); D.normalize();
   const x = (a * a - b * b + d * d) / (2 * d), y = Math.sqrt(Math.max(0, a * a - x * x)), f = V(S(yaw), 0, C(yaw)), n = f.clone().addScaledVector(D, -f.dot(D)).normalize(), k = D.clone().multiplyScalar(x).addScaledVector(n, y), up = k.clone().normalize(), lo = D.clone().multiplyScalar(d).sub(k).normalize();
   aim(q1, up, f); aim(q2, lo, f); U.parent.getWorldQuaternion(qp); U.quaternion.slerp(qp.invert().multiply(q1), w); L.quaternion.slerp(q1.clone().invert().multiply(q2), w); F.quaternion.slerp(q2.clone().invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(point, yaw, 0, 'YXZ'))), w); U.updateWorldMatrix(false, true);
@@ -44,7 +44,7 @@ DO.groove = (t, w, dt) => {
 };
 
 // ---------------------------------------------------------------- 하던 일을 멈추지 않고 얹는 까딱임.  손을 놓기 전에 더하므로 손은 소품에서 떨어지지 않는다
-const HOW = { sit: 1, crouch: .9, phone: .7, sleep: 0, guitar: 0, piano: .35, ocarina: .5, recorder: .5, yawn: 0, groove: 0, wand: 0, broom: .4, prone: 0, fish: .7, pad: .7, book: .7, study: .6, laptop: .8, burger: .5 }, how = k => HOW[k] ?? 0;
+const HOW = { sit: 1, crouch: .9, phone: .7, sleep: 0, guitar: 0, piano: .35, ocarina: .5, recorder: .5, electric: 0, harp: .3, baton: 0, yawn: 0, groove: 0, wand: 0, broom: .4, prone: 0, fish: .7, pad: .7, book: .7, study: .6, laptop: .8, burger: .5 }, how = k => HOW[k] ?? 0;
 export const nodding = () => amt;
 under.push((kind, w, dt) => {
   const k = amt * w * how(kind); if (k < .01) return; const c = clock, d = dip(c), slow = S(PI * c / 2), up = .7 + .3 * music.level;
