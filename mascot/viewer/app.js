@@ -19,7 +19,7 @@ Object.assign(ctl, { enableDamping: true, dampingFactor: .08, minDistance: Q.has
 // ---------------------------------------------------------------- shared uniforms, shadow map
 const SM = 2048, sun = new THREE.OrthographicCamera(-.98, .98, .98, -.98, .1, 6);
 const smap = new THREE.WebGLRenderTarget(SM, SM, { depthTexture: new THREE.DepthTexture(SM, SM, THREE.FloatType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-const G = { tSh: { value: smap.depthTexture }, uShM: { value: new THREE.Matrix4() }, uL: { value: new THREE.Vector3(0, 1, 1) }, uF: { value: new THREE.Vector3(0, 0, 1) }, uLight: { value: new THREE.Vector3(1, 1, 1) }, uMode: { value: 0 }, uPx: { value: .0005 }, uShOn: { value: 1 } };
+const G = { tSh: { value: smap.depthTexture }, uShM: { value: new THREE.Matrix4() }, uL: { value: new THREE.Vector3(0, 1, 1) }, uF: { value: new THREE.Vector3(0, 0, 1) }, uLight: { value: new THREE.Vector3(1, 1, 1) }, uMode: { value: 0 }, uPx: { value: .0005 }, uShOn: { value: 1 }, uHat: { value: new THREE.Matrix4() }, uHatOn: { value: 0 } };
 const KIND = {
   Face: { def: { SKIN: 1, FACE: 1 }, u: { uShade: [.915, .765, .750], uTh: -.44, uW: .12, uCast: .20, uSo: .0200, uFore: .85, uEar: [1, 1, 1] }, line: [.36, .17, .155], w: .0011, k: 3.9, back: .0025 },
   Body: { def: { SKIN: 1, NMAP: 1 }, u: { uShade: [.915, .765, .750], uTh: .0, uW: .12, uCast: .92, uSo: .002 }, line: [.36, .17, .155], w: .0009, k: 3.0, back: .0010 },
@@ -33,7 +33,7 @@ const mats = {}, outlines = [], worn = [], haired = [], { outfits, wear: WEAR, h
 function mk(kind, tex, extra = {}) {
   const k = KIND[kind], u = { ...G, tB: { value: tex.b }, tN: { value: tex.n }, tO: { value: tex.o }, uNs: { value: kind.startsWith('Hair') ? .9 : 1 }, uAlpha: { value: 1 } };
   for (const [n, v] of Object.entries({ ...k.u, ...extra.u })) u[n] = { value: Array.isArray(v) ? new THREE.Vector3(...v) : v };
-  return new THREE.ShaderMaterial({ defines: { ...k.def, ...(extra.defines || {}) }, uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: k.def.DOUBLE ? THREE.DoubleSide : THREE.FrontSide, ...(extra.props || {}) });
+  return new THREE.ShaderMaterial({ defines: { ...k.def, ...(kind.startsWith('Hair') ? { CAP: 1 } : {}), ...(extra.defines || {}) }, uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: k.def.DOUBLE ? THREE.DoubleSide : THREE.FrontSide, ...(extra.props || {}) });
 }
 const depthMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide, colorWrite: false });
 const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { ...G, uBg: { value: BG }, uFl: { value: FL }, uBelt: { value: new THREE.Vector2() } }, vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: FLOOR_FRAG })); floor.renderOrder = -10; scene.add(floor);
@@ -63,7 +63,7 @@ function dress(o, M) {          // our materials, the outline copy, and for the 
   const n = plain(o), k = kindOf(n), w = wearOf(n), h = hairOf(n); o.frustumCulled = false; if (w) worn.push([w, o]); if (h) haired.push([h, o]); o.renderOrder = { Face: 0, Body: 1, Cloth: 2, Eye: 3, Hair: 4, HairFront: 6 }[k];
   o.material = mk(k, M.tex, { ...(k === 'HairFront' ? { props: { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp } } : {}) }); if (k === 'Face' || k === 'Eye') faceMeshes.push(o);
   if (KIND[k].w) {
-    const m = new THREE.SkinnedMesh(o.geometry, new THREE.ShaderMaterial({ defines: { OUTLINE: 1 }, uniforms: { ...G, tB: { value: M.tex.b }, uLine: { value: new THREE.Vector3(...KIND[k].line) }, uWidth: { value: KIND[k].w }, uBack: { value: KIND[k].back || 0 }, uLineK: { value: KIND[k].k || 1.35 } }, vertexShader: VERT, fragmentShader: OUT_FRAG, side: THREE.BackSide }));
+    const m = new THREE.SkinnedMesh(o.geometry, new THREE.ShaderMaterial({ defines: { OUTLINE: 1, ...(k.startsWith('Hair') ? { CAP: 1 } : {}) }, uniforms: { ...G, tB: { value: M.tex.b }, uLine: { value: new THREE.Vector3(...KIND[k].line) }, uWidth: { value: KIND[k].w }, uBack: { value: KIND[k].back || 0 }, uLineK: { value: KIND[k].k || 1.35 } }, vertexShader: VERT, fragmentShader: OUT_FRAG, side: THREE.BackSide }));
     m.bind(o.skeleton, o.bindMatrix); m.frustumCulled = false; m.morphTargetInfluences = o.morphTargetInfluences; m.morphTargetDictionary = o.morphTargetDictionary; m.renderOrder = k.startsWith('Hair') ? 5 : 3.5; o.parent.add(m); outlines.push(m); if (w) worn.push([w, m]); if (h) haired.push([h, m]);
   }
   if (k === 'Eye') {                      // brows and lashes stay faintly visible through the fringe

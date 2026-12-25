@@ -7,7 +7,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "pack": "electron-packager . SuaMascot --platform=win32 --arch=x64 --out=dist --overwrite --no-asar --icon=icon.ico --ignore=^/dist --ignore=^/shots --ignore=main.test.js --ignore=viewer/lab --ignore=make_winter"
+    "pack": "electron-packager . SuaMascot --platform=win32 --arch=x64 --out=dist --overwrite --no-asar --icon=icon.ico --ignore=^/dist --ignore=^/shots --ignore=main.test.js --ignore=viewer/lab --ignore=make_wear"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

@@ -1,18 +1,36 @@
-// 의상. 겨울 사복은 교복의 조끼와 치마(흔들림 포함)를 살려 색을 바꾸고, 긴소매·목도리·타이츠·부츠를 더한 것 (make_winter.py가 만든다)
+// 옷 입히기. 부위별 면 목록(wear.json)에서 보일 것만 고르고, 텍스처는 부위 번호(T_Wear_Id)와 명암·무늬(T_Wear_Map)로 그 자리에서 다시 칠한다 (make_wear.py가 만든 재료)
 import { api } from './app.js';
-const { THREE } = api, bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
-export const OUTFITS = [['uniform', '교복'], ['winter', '겨울 사복']]; export let outfit = 'uniform';
-export const start = id => { if (OUTFITS.some(o => o[0] === id)) outfit = id; };
-const swaps = [], extra = [], hidden = [];
+import { KNIT, SKIRT, TIGHTS, LEATHER, SCARF, STRIPE, LINING, FRAME, BASE, clean } from './wear-data.js';
+import { glasses } from './glasses.js';
+import { hat } from './hat.js';
+const { THREE } = api, bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, ints = s => new Uint32Array(bytes(s)); export let look = { ...BASE };
+export const start = l => { look = clean(l); };
+let W, tex, ctx, orig, ids, map, geo = {}, extra = [], sleeve = [], painted = '';
+const image = async url => { const i = new Image(); i.src = url; await i.decode(); return i; };
 export async function prepare() {
-  const W = await (await fetch('winter.json')).json(), tex = await new THREE.TextureLoader().loadAsync('tex/T_Winter_BaseColor.jpg'), found = {}; api.scene.traverse(o => { if (o.isSkinnedMesh && o.name) found[o.name.replace(/_\d+$/, '')] ??= o; });
-  const C = found.Cloth, old = C.material.uniforms.tB.value; for (const k of ['flipY', 'wrapS', 'wrapT', 'colorSpace', 'anisotropy', 'minFilter', 'magFilter', 'generateMipmaps']) tex[k] = old[k]; tex.needsUpdate = true;
-  for (const n of ['Cloth', 'ClothShoes', 'Body']) { const o = found[n], g = new THREE.BufferGeometry(); for (const a in o.geometry.attributes) g.setAttribute(a, o.geometry.attributes[a]); g.setIndex(new THREE.BufferAttribute(new Uint32Array(bytes(W[n])), 1)); for (const m of [o, ...api.outlines.filter(l => l.geometry === o.geometry)]) swaps.push({ m, was: m.geometry, now: g, tex: n === 'Body' ? null : m.material.uniforms.tB, old }); }
-  const g = new THREE.BufferGeometry(), set = (n, T, k) => g.setAttribute(n, new THREE.BufferAttribute(new T(bytes(W[n])), k)); set('position', Float32Array, 3); set('normal', Float32Array, 3); set('uv', Float32Array, 2); set('tangent', Float32Array, 4); set('skinIndex', Uint16Array, 4); set('skinWeight', Float32Array, 4);
-  g.setAttribute('_outline', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(bytes(W.index)), 1));
-  const o = new THREE.SkinnedMesh(g, C.material); o.name = 'Cloth'; o.position.copy(C.position); o.quaternion.copy(C.quaternion); o.scale.copy(C.scale); C.parent.add(o); o.bind(C.skeleton, C.bindMatrix); const n = api.outlines.length; api.dress(o, { tex: { b: tex, n: C.material.uniforms.tN.value, o: C.material.uniforms.tO.value } }); extra.push(o, ...api.outlines.slice(n));
-  if (found.BodySleeve) hidden.push(found.BodySleeve, ...api.outlines.filter(l => l.geometry === found.BodySleeve.geometry)); for (const s of swaps) s.win = tex; wear(outfit);
+  const [w, id, mp] = await Promise.all([fetch('wear.json').then(r => r.json()), image('tex/T_Wear_Id.png'), image('tex/T_Wear_Map.jpg')]), found = {}; api.scene.traverse(o => { if (o.isSkinnedMesh && o.name) found[o.name.replace(/_\d+$/, '')] ??= o; });
+  const C = found.Cloth, old = C.material.uniforms.tB.value, S = old.image.width, canvas = Object.assign(document.createElement('canvas'), { width: S, height: S }); ctx = canvas.getContext('2d', { willReadFrequently: true }); const read = i => { ctx.drawImage(i, 0, 0, S, S); return ctx.getImageData(0, 0, S, S).data; };
+  const I = read(id); map = read(mp); ids = new Uint8Array(S * S); for (let i = 0; i < ids.length; i++) ids[i] = I[i * 4]; orig = read(old.image);
+  tex = new THREE.CanvasTexture(canvas); for (const k of ['flipY', 'wrapS', 'wrapT', 'colorSpace', 'anisotropy', 'minFilter', 'magFilter', 'generateMipmaps']) tex[k] = old[k];
+  for (const n of ['Cloth', 'ClothShoes', 'Body']) { const o = found[n], g = geo[n] = new THREE.BufferGeometry(), was = o.geometry; for (const a in was.attributes) g.setAttribute(a, was.attributes[a]); g.setIndex(was.index); for (const m of [o, ...api.outlines.filter(l => l.geometry === was)]) { m.geometry = g; if (n !== 'Body') m.material.uniforms.tB.value = tex; } }
+  const g = geo.extra = new THREE.BufferGeometry(), set = (n, T, k) => g.setAttribute(n, new THREE.BufferAttribute(new T(bytes(w[n])), k)); set('position', Float32Array, 3); set('normal', Float32Array, 3); set('uv', Float32Array, 2); set('tangent', Float32Array, 4); set('skinIndex', Uint16Array, 4); set('skinWeight', Float32Array, 4);
+  g.setAttribute('_outline', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1)); g.setIndex(new THREE.BufferAttribute(ints(w.extra.scarf), 1));
+  const o = new THREE.SkinnedMesh(g, C.material); o.name = 'Cloth'; o.position.copy(C.position); o.quaternion.copy(C.quaternion); o.scale.copy(C.scale); C.parent.add(o); o.bind(C.skeleton, C.bindMatrix); const n = api.outlines.length; api.dress(o, { tex: { b: tex, n: C.material.uniforms.tN.value, o: C.material.uniforms.tO.value } }); extra = [o, ...api.outlines.slice(n)];
+  if (found.BodySleeve) sleeve = [found.BodySleeve, ...api.outlines.filter(l => l.geometry === found.BodySleeve.geometry)];
+  for (const k of ['Cloth', 'ClothShoes', 'Body', 'extra']) for (const p in w[k]) w[k][p] = ints(w[k][p]); W = w; wear(look);
 }
-export function wear(id) {
-  outfit = id; const w = id === 'winter'; for (const s of swaps) { s.m.geometry = w ? s.now : s.was; if (s.tex) s.tex.value = w ? s.win : s.old; } for (const o of extra) o.visible = w; for (const o of hidden) o.visible = !w;
+function index(name, parts) { const L = parts.map(p => W[name][p]), a = new Uint32Array(L.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of L) { a.set(x, i); i += x.length; } geo[name].setIndex(new THREE.BufferAttribute(a, 1)); return a.length; }
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function paint(l) {
+  const knit = KNIT[l.topC], sweater = l.top === 'sweater', gray = ['', '#a5a5aa', '#f4f2ee'], K = sweater && !knit[1] ? gray : knit, L = LEATHER[l.shoesC], C = []; const put = (n, c, stripe = true) => { if (c[1]) C[n] = [...rgb(c[1]), ...rgb(stripe && c[2] || c[1])]; };
+  put(1, K, !sweater); if (sweater) put(2, K); put(3, SKIRT[l.skirt]); put(4, L); put(5, L[1] ? L : ['', L[2]]); put(6, TIGHTS[l.tightsC]); put(7, l.scarf === 'stripe' ? STRIPE[l.stripeC] : SCARF[l.scarfC]); put(8, ['', '#2a2830']); put(10, LINING[l.outerC]); if (l.legs === 'tights') put(9, TIGHTS[l.tightsC]);
+  const key = JSON.stringify(C); if (key === painted) return; painted = key; const S = ctx.canvas.width, out = ctx.createImageData(S, S), d = out.data; d.set(orig);
+  for (let i = 0, p = 0; i < ids.length; i++, p += 4) { const c = C[ids[i]]; if (!c) continue; const s = map[p] * 1.6 / 255, t = map[p + 1] / 255; d[p] = c[0] * s * (1 - t) + c[3] * t; d[p + 1] = c[1] * s * (1 - t) + c[4] * t; d[p + 2] = c[2] * s * (1 - t) + c[5] * t; }
+  ctx.putImageData(out, 0, 0); tex.needsUpdate = true;
+}
+export function wear(l) {
+  look = clean(l); if (!W) return; const sw = look.top === 'sweater', scarf = look.scarf !== 'none', robe = look.outer === 'robe', tights = look.legs === 'tights', boots = look.shoes === 'boots';
+  index('Cloth', ['base', ...(sw || robe ? [] : ['shirt']), ...(scarf ? [] : ['collar', 'tie'])]); index('ClothShoes', ['base', ...(boots ? [] : ['sock'])]); index('Body', ['base', ...(sw ? [] : ['arm']), ...(tights ? [] : ['leg'])]);
+  const n = index('extra', [...(sw ? ['sleeve'] : []), ...(boots ? ['boot'] : []), ...(tights ? ['tights'] : []), ...(scarf ? ['scarf'] : []), ...(robe ? ['robe', 'lining'] : [])]); for (const o of extra) o.visible = n > 0; for (const o of sleeve) o.visible = !sw;
+  paint(look); glasses(look.glasses, FRAME[look.frame][1]); hat(look.hat, LINING[look.outerC][1]); if (api.state.hair !== look.hair) api.hair(look.hair);
 }

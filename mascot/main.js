@@ -7,11 +7,11 @@ let w32 = null; try { w32 = require('./win32'); } catch (e) { console.error('창
 const SEAT = .4128;                                        // 앉은 면의 높이(m). viewer/acts.js와 같다
 const VIEW = { h: 2.1, w: 1.8, foot: .07 };                // 창에 담기는 범위(m). preload.js와 같아야 한다
 const SIZES = [['작게', 320], ['보통', 480], ['크게', 680], ['아주 크게', 900]];
-const DO = { '놀기': [['기타 치기', 'guitar'], ['폰 보기', 'phone'], ['졸기', 'sleep'], ['창에 걸터앉기', 'climb']], '걷기·달리기': [['걷기', 'walk'], ['달리기', 'run_loop']], '춤': [['춤 1', 'dance1'], ['춤 2', 'dance2'], ['춤 3', 'dance3']], '포즈': [['서 있기', 'idle'], ['브이', 'd_vsign'], ['머리 위 하트', 'd_heart'], ['냥 포즈', 'd_paw'], ['하늘 콕', 'd_point'], ['크로스 스텝', 'd_cross'], ['한 발 턴', 'd_turn'], ['응원 점프', 'd_cheer'], ['손 허리', 'hips'], ['팔짱', 'crossed'], ['뒷짐', 'behind'], ['기지개', 'stretch'], ['무릎 꿇고 앉기', 'kneel']] };
+const DO = { '놀기': [['기타 치기', 'guitar'], ['폰 보기', 'phone'], ['마법 쓰기', 'spell'], ['졸기', 'sleep'], ['창에 걸터앉기', 'climb']], '걷기·달리기': [['걷기', 'walk'], ['달리기', 'run_loop']], '춤': [['춤 1', 'dance1'], ['춤 2', 'dance2'], ['춤 3', 'dance3']], '포즈': [['서 있기', 'idle'], ['브이', 'd_vsign'], ['머리 위 하트', 'd_heart'], ['냥 포즈', 'd_paw'], ['하늘 콕', 'd_point'], ['크로스 스텝', 'd_cross'], ['한 발 턴', 'd_turn'], ['응원 점프', 'd_cheer'], ['손 허리', 'hips'], ['팔짱', 'crossed'], ['뒷짐', 'behind'], ['기지개', 'stretch'], ['무릎 꿇고 앉기', 'kneel']] };
 const FACES = [['기본', ''], ['미소', 'smile'], ['활짝', 'laugh'], ['부끄러움', 'shy'], ['우쭐', 'smug'], ['삐짐', 'pout'], ['시큰둥', 'deadpan'], ['놀람', 'surprised'], ['윙크', 'winkLeft']];
 const file = () => path.join(app.getPath('userData'), 'mascot.json');
-const cfg = { size: 480, hair: 'A', outfit: 'uniform', auto: true, gravity: true, top: true, hear: true, x: null, y: null };
-let win, tray, x = 0, y = 0, vy = 0, walk = 0, press = null, held = false, shown = '', last = 0, perch = null, hop = null, self = 0, falling = false, catching = false, frame = 0, idle = 0;
+const cfg = { size: 480, look: null, auto: true, gravity: true, top: true, hear: true, x: null, y: null };
+let win, tray, ward = null, x = 0, y = 0, vy = 0, walk = 0, press = null, held = false, shown = '', last = 0, perch = null, hop = null, self = 0, falling = false, catching = false, frame = 0, idle = 0;
 const save = () => { try { fs.writeFileSync(file(), JSON.stringify({ ...cfg, x, y })); } catch (e) { console.error(e); } };
 const send = (n, v) => { if (win && !win.isDestroyed()) win.webContents.send(n, v); };
 const box = () => { const h = cfg.size, w = Math.round(h * VIEW.w / VIEW.h); return { x: Math.round(x - w / 2), y: Math.round(y - h * (1 - VIEW.foot / VIEW.h)), width: w, height: h }; };
@@ -49,17 +49,22 @@ function tick() {                                          // 창 위치: 들고
   }
   const on = perch || hop?.h && hop.t > .5 && hop; const up = cfg.top || !!on; if (win.isAlwaysOnTop() !== up) win.setAlwaysOnTop(up); if (on && w32.above(on.h, self)) win.moveTop();          // 다리가 늘 그 창 앞으로 내려오게
   const b = box(), k = JSON.stringify(b); if (k !== shown) { shown = k; win.setBounds(b); }
-  send('state', { cx: c.x - b.x, cy: c.y - b.y, held, air, edge, auto: cfg.auto, pressed: !!press, perch: !!perch, idle });
+  send('state', { cx: c.x - b.x, cy: c.y - b.y, held, air, edge, auto: cfg.auto, pressed: !!press, perch: !!perch, idle, dress: !!ward });
 }
 function release() { if (!press) return; const was = held; press = null; held = false; if (was) { catching = true; save(); } else send('poke'); }
-function set(k, v) { cfg[k] = v; if (k === 'hair') send('do', { hair: v }); if (k === 'hear') send('hear', v); save(); tray.setContextMenu(menu()); }
+function wardrobe() {                                      // 옷장 창: 캐릭터 옆, 자리가 있는 쪽에 연다
+  if (ward) return ward.show(); const a = area(), b = box(), w = 512, h = Math.min(930, a.height - 60), left = b.x - w + Math.round(b.width * .2);
+  ward = new BrowserWindow({ width: w, height: h, x: left > a.x ? left : Math.min(a.x + a.width - w, b.x + Math.round(b.width * .8)), y: Math.max(a.y + 10, a.y + a.height - h - 20), title: '수아 옷장', icon: path.join(__dirname, 'icon.png'), resizable: true, minWidth: 380, minHeight: 420, maximizable: false, fullscreenable: false, backgroundColor: '#f4f4f2', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  ward.setMenu(null); ward.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); ward.webContents.on('will-navigate', e => e.preventDefault()); ward.on('closed', () => { ward = null; }); ward.loadURL('sua://app/wardrobe.html?' + new URLSearchParams({ look: JSON.stringify(cfg.look || {}) }));
+}
+function set(k, v) { cfg[k] = v; if (k === 'hear') send('hear', v); save(); tray.setContextMenu(menu()); }
 function menu() {
   const check = (label, k) => ({ label, type: 'checkbox', checked: cfg[k], click: i => set(k, i.checked) });
   return Menu.buildFromTemplate([
     ...Object.entries(DO).map(([label, L]) => ({ label, submenu: L.map(([label, pose]) => ({ label, click: () => send('do', { pose }) })) })),
     { label: '표정', submenu: FACES.map(([label, expr]) => ({ label, click: () => send('do', { expr }) })) }, { type: 'separator' },
-    { label: '옷', submenu: [['교복', 'uniform'], ['겨울 사복', 'winter']].map(([label, v]) => ({ label, type: 'radio', checked: cfg.outfit === v, click: () => send('do', { outfit: v }) })) },
-    { label: '머리', submenu: [['긴 생머리', 'A'], ['포니테일', 'P']].map(([label, v]) => ({ label, type: 'radio', checked: cfg.hair === v, click: () => set('hair', v) })) },
+    { label: '옷장 열기', click: wardrobe }, { label: '옷 세트', submenu: [['교복', 'uniform'], ['겨울 사복', 'winter'], ['도서부', 'library'], ['마법학교', 'magic'], ['랜덤', 'random']].map(([label, v]) => ({ label, click: () => send('do', { preset: v }) })) },
+    { label: '머리', submenu: [['긴 생머리', 'A'], ['포니테일', 'P']].map(([label, v]) => ({ label, type: 'radio', checked: (cfg.look?.hair || 'A') === v, click: () => send('do', { part: { hair: v } }) })) },
     { label: '크기', submenu: SIZES.map(([label, v]) => ({ label, type: 'radio', checked: cfg.size === v, click: () => set('size', v) })) }, { type: 'separator' },
     check('알아서 움직이기', 'auto'), check('노래가 나오면 반응하기', 'hear'), check('놓으면 바닥으로 떨어지기', 'gravity'), check('항상 위에 표시', 'top'), { type: 'separator' },
     { label: '종료', click: () => app.quit() }
@@ -76,13 +81,13 @@ app.whenReady().then(() => {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.on('console-message', e => { if (e.level === 'error') console.log(e.level, e.message); });
   win.webContents.on('did-finish-load', () => { if (cfg.hear) win.webContents.executeJavaScript('mascot.listen(true)', true).catch(e => console.error(e)); });
-  win.loadURL('sua://app/index.html?hair=' + cfg.hair + '&outfit=' + cfg.outfit);
+  win.loadURL('sua://app/index.html?' + new URLSearchParams(cfg.look ? { look: JSON.stringify(cfg.look), hair: cfg.look.hair || 'A' } : { outfit: cfg.outfit || 'uniform', hair: cfg.hair || 'A' }));
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png'))); tray.setToolTip('sua'); tray.setContextMenu(menu());
   last = performance.now(); setInterval(tick, 16);
 });
 ipcMain.on('walk', (_, v) => { walk = v; });
 ipcMain.on('solid', (_, v) => win.setIgnoreMouseEvents(!v));
 ipcMain.on('press', (_, v) => { if (!v) return release(); const c = screen.getCursorScreenPoint(); press = { x: c.x, y: c.y, dx: c.x - x, dy: c.y - y }; });
-ipcMain.on('outfit', (_, v) => set('outfit', v)); ipcMain.on('climb', climb); ipcMain.on('down', down);
+ipcMain.on('look', (_, v) => { if (!v || typeof v !== 'object' || JSON.stringify(v).length > 600) return; delete cfg.outfit; delete cfg.hair; set('look', v); send('do', { look: v }); if (ward) ward.webContents.send('look', v); }); ipcMain.on('wardrobe', () => wardrobe()); ipcMain.on('climb', climb); ipcMain.on('down', down);
 ipcMain.on('menu', () => menu().popup({ window: win }));
 app.on('before-quit', save); app.on('window-all-closed', () => app.quit());

@@ -1,0 +1,19 @@
+// 옷장 창. 고르면 main.js를 거쳐 캐릭터가 바로 갈아입는다
+import { ROWS, PRESETS, clean, presetOf, random } from './wear-data.js';
+const host = window.host, el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; }, NATIVE = { topC: '#a5a5aa', skirt: '#262a52,#6f7399', shoesC: '#2a2930' };
+let look; try { look = clean(JSON.parse(new URLSearchParams(location.search).get('look'))); } catch { look = clean({}); }
+const send = l => { look = clean(l); host.look(look); draw(); }, press = (b, on) => { b.setAttribute('aria-pressed', on); return b; };
+const DICE = '<svg viewBox="0 0 48 100" fill="none" stroke="currentColor" stroke-width="3"><rect x="7" y="33" width="34" height="34" rx="7"/><g fill="currentColor" stroke="none"><circle cx="17" cy="43" r="3"/><circle cx="31" cy="43" r="3"/><circle cx="24" cy="50" r="3"/><circle cx="17" cy="57" r="3"/><circle cx="31" cy="57" r="3"/></g></svg>';
+function swatch(key, c) { const col = c[1] ? (key === 'skirt' || key === 'stripeC' ? c[1] + ',' + c[2] : c[1]) : NATIVE[key], [a, b] = col.split(','); return b ? `repeating-linear-gradient(90deg,${a} 0 5px,${b} 5px 7px)` : a; }
+function draw() {
+  const at = document.activeElement?.dataset?.id, set = presetOf(look);
+  const dice = el('button', { type: 'button', onclick: () => send(random(look)) }); dice.innerHTML = DICE; dice.append('랜덤'); dice.dataset.id = 'random';
+  document.querySelector('#sets').replaceChildren(...PRESETS.map(([id, name, l]) => { const b = press(el('button', { type: 'button', onclick: () => send({ ...l, hair: look.hair }) }, el('img', { src: `ui/${id}.png`, alt: '' }), name), id === set); b.dataset.id = 'set-' + id; return b; }), dice);
+  document.querySelector('#rows').replaceChildren(...ROWS.map(r => {
+    const o = el('div', { className: 'o' }), C = r.color && r.colors(look), key = typeof r.color === 'function' ? r.color(look) : r.color;
+    if (r.kinds) o.append(el('div', { className: 'k' }, ...r.kinds.map(([v, n]) => { const b = press(el('button', { type: 'button', onclick: () => send({ ...look, [r.key]: v }) }, v === 'none' ? el('span', { className: 'no' }) : el('img', { src: `ui/${r.key}-${v}.png`, alt: '' }), n), look[r.key] === v); b.dataset.id = r.key + v; return b; })));
+    if (C) o.append(el('div', { className: 'c' }, ...Object.entries(C).map(([v, c]) => { const b = press(el('button', { type: 'button', title: c[0], ariaLabel: `${r.name} ${c[0]}`, onclick: () => send({ ...look, [key]: v }) }), look[key] === v); b.style.background = swatch(key, c); b.dataset.id = key + v; return b; })));
+    const row = el('section', { className: 'row' }, el('h2', { textContent: r.name }), o); return row;
+  })); if (at) document.querySelector(`[data-id="${at}"]`)?.focus();
+}
+host.on('look', l => { const n = clean(l); if (JSON.stringify(n) !== JSON.stringify(look)) { look = n; draw(); } }); draw();

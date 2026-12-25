@@ -30,8 +30,16 @@ void main() {
 }`;
 export const DEPTH_FRAG = /* glsl */`centroid varying vec2 vUv; void main() { gl_FragColor = vec4(1.); }`;
 export const OUT_FRAG = /* glsl */`
-uniform sampler2D tB; uniform vec3 uLine; centroid varying vec2 vUv; varying vec2 vUw; varying float vK;
-void main() { if (vK < .02) discard; vec3 c = textureGrad(tB, vUv, dFdx(vUw), dFdy(vUw)).rgb; float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.35) * uLine; gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }`;
+uniform sampler2D tB; uniform vec3 uLine; centroid varying vec3 vP; centroid varying vec2 vUv; varying vec2 vUw; varying float vK;
+#ifdef CAP
+uniform mat4 uHat; uniform float uHatOn;          // 모자 챙보다 위에 있는 머리카락은 그리지 않는다 (챙의 굴곡은 hat.js의 lathe와 같다)
+bool capped(vec3 p) { if (uHatOn < .5) return false; vec3 h = (uHat * vec4(p, 1.)).xyz; float r = length(h.xz); return h.y > -.003 + .010 * (h.z * h.z - h.x * h.x) / max(r * r, 1e-6) * max(0., r - .10) / .08; }
+#endif
+void main() { if (vP.y < -.006) discard;
+#ifdef CAP
+  if (capped(vP)) discard;
+#endif
+ if (vK < .02) discard; vec3 c = textureGrad(tB, vUv, dFdx(vUw), dFdy(vUw)).rgb; float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.35) * uLine; gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }`;
 export const FRAG = /* glsl */`
 precision highp float; precision highp sampler2D;
 uniform sampler2D tB, tN, tO, tSh; uniform mat4 uShM; uniform vec3 uL, uF, uShade, uLight; uniform float uTh, uW, uNs, uCast, uMode, uAlpha, uShOn, uSo, uFore, uGl; uniform vec3 uEar; uniform vec3 uBand; uniform vec3 uRing;
@@ -55,7 +63,16 @@ vec3 studio(vec3 r) {                       // what polished leather sees: a dar
   float strip = smoothstep(.34, .26, abs(r.x + .10)) * smoothstep(.62, .68, r.y) * smoothstep(1.0, .93, r.y); float win = smoothstep(.10, .06, abs(abs(r.x) - .70)) * smoothstep(.02, .10, r.y) * smoothstep(.64, .56, r.y); float low = smoothstep(-.05, -.45, r.y) * .10;
   return vec3(.95, .97, 1.) * (strip * .85 + win * .42) + vec3(.10, .105, .13) * smoothstep(-.3, .9, r.y) * .5 + vec3(.5, .5, .56) * low;
 }
-void main() {
+#ifdef CAP
+uniform mat4 uHat; uniform float uHatOn;          // 모자 챙보다 위에 있는 머리카락은 그리지 않는다 (챙의 굴곡은 hat.js의 lathe와 같다)
+bool capped(vec3 p) { if (uHatOn < .5) return false; vec3 h = (uHat * vec4(p, 1.)).xyz; float r = length(h.xz); return h.y > -.003 + .010 * (h.z * h.z - h.x * h.x) / max(r * r, 1e-6) * max(0., r - .10) / .08; }
+#endif
+void main() { if (vP.y < -.006) discard;
+#ifdef CAP
+  if (capped(vP)) discard;
+#endif
+          // 바닥 아래로 내려간 옷자락은 그리지 않는다
+
   vec3 V = normalize(cameraPosition - vP), Ng = normalize(vN); bool back = !gl_FrontFacing;
   vec2 gX = dFdx(vUw), gY = dFdy(vUw); vec4 tex = textureGrad(tB, vUv, gX, gY); vec3 base = tex.rgb; vec3 orm = vec3(1., .6, 0.);
   #ifndef EYE

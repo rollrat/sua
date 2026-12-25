@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>수아 옷장</title>
+<style>
+:root{--ink:#23264a;--soft:#6d7192;--card:#fff;--line:#dcdeea;--hot:#d9483f}
+*{box-sizing:border-box;margin:0}
+html{height:100%}
+body{min-height:100%;background:#f3f3f6;color:var(--ink);font:500 13px/1.35 "Malgun Gothic",sans-serif;user-select:none;padding:14px 16px 16px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid #5b78e0;outline-offset:2px}
+#sets{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+#sets button{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 4px 8px;font-weight:700}
+#sets img,#sets svg{display:block;height:92px;margin:0 auto 2px}#sets svg{width:44px}
+button[aria-pressed=true]{border-color:var(--hot)!important}
+#sets button:hover,.k button:hover{border-color:#a9b0d6}
+.row{display:grid;grid-template-columns:52px 1fr;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+h2{font-size:13px;font-weight:700}
+.k,.c{display:flex;flex-wrap:wrap;gap:6px}.o{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.k button{width:58px;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:2px 0 4px;font-size:11.5px;overflow:hidden}
+.k img{display:block;width:44px;height:36px;object-fit:contain;margin:0 auto}
+.k .no{height:36px;display:grid;place-items:center}.k .no::before{content:"";width:20px;height:20px;border:2px solid #b5b9cf;border-radius:50%;background:linear-gradient(to top right,transparent 46%,#b5b9cf 46% 54%,transparent 54%)}
+.c button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #b9bdd2;position:relative}
+.c button[aria-pressed=true]{border-color:#fff!important;box-shadow:0 0 0 2.5px var(--hot)}
+</style></head><body>
+<div id="sets" role="group" aria-label="세트"></div><main id="rows"></main>
+<script type="module" src="wardrobe.js"></script></body></html>
