@@ -20,7 +20,7 @@ export const ROWS = [
   { key: 'bottom', name: '하의', kinds: [['skirt', '치마'], ['pants', '바지'], ['cargo', '카고 바지']], color: l => l.bottom === 'pants' ? 'pantsC' : 'skirt', colors: l => ({ pants: PANTS, skirt: SKIRT })[l.bottom] || null },
   { key: 'legs', name: '다리', kinds: [['socks', '양말'], ['tights', '타이츠']], color: 'tightsC', colors: l => l.legs === 'tights' ? TIGHTS : null },
   { key: 'shoes', name: '신발', kinds: [['loafer', '로퍼'], ['boots', '부츠'], ['slipper', '슬리퍼'], ['sneaker', '하이탑']], color: l => l.shoes === 'slipper' ? 'slipC' : 'shoesC', colors: l => l.shoes === 'sneaker' ? null : l.shoes === 'slipper' ? SLIP : LEATHER },
-  { key: 'rider', name: '머리 위', kinds: [['none', '없음'], ['clawd', '클로드'], ['doggo', '도마뱀 강아지'], ['papu', '파풀라투스']] }
+  { key: 'rider', name: '머리 위', kinds: [['none', '없음'], ['clawd', '클로드'], ['doggo', '도마뱀 강아지'], ['papu', '파풀라투스'], ['ferris', '페리스'], ['tux', '턱스'], ['gopher', '고퍼']] }
 ];
 export const BASE = { top: 'vest', topC: 'gray', bottom: 'skirt', skirt: 'navy', pantsC: 'sky', slipC: 'pink', legs: 'socks', tightsC: 'black', shoes: 'loafer', shoesC: 'black', scarf: 'none', scarfC: 'cream', stripeC: 'red', outer: 'none', outerC: 'red', hat: 'none', glasses: 'none', frame: 'black', hair: 'A', rider: 'none' };
 export const keep = l => ({ hair: l.hair, rider: l.rider });          // 옷 세트를 바꿔도 남는 것
