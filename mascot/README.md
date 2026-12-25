@@ -22,7 +22,8 @@ npm start
 - 끌어서 창 윗변에 놓으면 그 창에 계속 앉아 있습니다. 창이 가려지거나 최소화되면 내려왔다가 다시 보이면 돌아가고, 다른 데로 끌거나 메뉴의 '창에서 내려오기'로 내립니다. 3분 동안 입력이 없으면 졸고, 노래가 나오면 기타를 치거나 춤을 춥니다
 - 로브나 마법사 모자를 쓰면 가끔 지팡이로 마법을 씁니다 (메뉴의 마법 쓰기로도 가능)
 - 네온 재킷이나 고글을 걸치면 폰 대신 홀로그램 단말기를 봅니다. 평소에는 지도, 노래가 나오면 파형이 뜨고, 고글을 쓰고 졸면 옆에 둔 단말기에 zZ가 뜹니다 (옷 세트 '심야 배달부', 직접 디자인한 옷)
-- 기타·폰·지팡이와 손 자세: `viewer/acts.js` / 책상·책·노트북: `viewer/desk.js` / 헤드폰·빗자루·눈: `viewer/gear.js` / 머리 위 친구: `viewer/rider.js`, `viewer/doggo.js`, `viewer/papu.js` / 들기·점프·낙하·착지: `viewer/jump.js` / 말풍선 문구: `viewer/talk.js` / 노래 감지: `viewer/music.js` / 창 위치 읽기: `win32.js`
+- 가끔(끼니때는 더 자주) 햄버거를 먹습니다. 다섯 입에 나눠 먹고 두 손을 모읍니다 (메뉴의 햄버거 먹기로도 가능)
+- 기타·폰·지팡이와 손 자세: `viewer/acts.js` / 책상·책·노트북: `viewer/desk.js` / 햄버거: `viewer/burger.js` / 헤드폰·빗자루·눈: `viewer/gear.js` / 머리 위 친구: `viewer/rider.js`, `viewer/doggo.js`, `viewer/papu.js` / 들기·점프·낙하·착지: `viewer/jump.js` / 말풍선 문구: `viewer/talk.js` / 노래 감지: `viewer/music.js` / 창 위치 읽기: `win32.js`
 - 행동 확률과 시간: `viewer/mascot.js`의 `next()`
 - 창 이동, 메뉴, 설정: `main.js`
 - 옷: `viewer/outfits.js`(입히기와 색칠), `viewer/wear-data.js`(종류와 색), `viewer/glasses.js`(안경), `viewer/hat.js`(모자), `viewer/slippers.js`(슬리퍼), `viewer/courier.js`(고글과 단말기), `viewer/wardrobe.html`(옷장 창) / 추가 옷 메시와 텍스처는 `python make_wear.py`가 만든다
