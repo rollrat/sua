@@ -11,23 +11,25 @@ export const LINING = { red: ['빨강 안감', '#9e2030'], green: ['초록 안�
 export const FRAME = { black: ['검정', '#26242c'], gold: ['금색', '#c79a4b'], silver: ['은색', '#aeb4c0'], brown: ['갈색', '#6d4027'], red: ['빨강', '#b3262e'] };
 // 옷장의 한 줄: 무엇을 고르는지, 종류, 그리고 종류마다 고를 수 있는 색
 export const ROWS = [
+  { key: 'hat', name: '모자', kinds: [['none', '없음'], ['wizard', '마법사'], ['santa', '산타'], ['night', '수면 모자']], color: 'outerC', colors: l => l.hat === 'wizard' && l.outer === 'none' ? LINING : null },
+  { key: 'hair', name: '머리', kinds: [['A', '생머리'], ['P', '포니테일']] },
+  { key: 'glasses', name: '안경', kinds: [['none', '없음'], ['round', '동그란'], ['square', '뿔테'], ['half', '반무테'], ['sun', '선글라스']], color: 'frame', colors: l => l.glasses === 'none' ? null : FRAME },
+  { key: 'scarf', name: '목도리', kinds: [['none', '없음'], ['on', '무지'], ['stripe', '줄무늬']], color: l => l.scarf === 'stripe' ? 'stripeC' : 'scarfC', colors: l => ({ on: SCARF, stripe: STRIPE })[l.scarf] || null },
+  { key: 'outer', name: '겉옷', kinds: [['none', '없음'], ['robe', '로브']], color: 'outerC', colors: l => l.outer === 'robe' ? LINING : null },
   { key: 'top', name: '상의', kinds: [['vest', '조끼'], ['sweater', '스웨터'], ['pajama', '잠옷']], color: 'topC', colors: () => KNIT },
   { key: 'bottom', name: '하의', kinds: [['skirt', '치마'], ['pants', '바지']], color: l => l.bottom === 'pants' ? 'pantsC' : 'skirt', colors: l => l.bottom === 'pants' ? PANTS : SKIRT },
   { key: 'legs', name: '다리', kinds: [['socks', '양말'], ['tights', '타이츠']], color: 'tightsC', colors: l => l.legs === 'tights' ? TIGHTS : null },
   { key: 'shoes', name: '신발', kinds: [['loafer', '로퍼'], ['boots', '부츠'], ['slipper', '슬리퍼']], color: l => l.shoes === 'slipper' ? 'slipC' : 'shoesC', colors: l => l.shoes === 'slipper' ? SLIP : LEATHER },
-  { key: 'scarf', name: '목도리', kinds: [['none', '없음'], ['on', '무지'], ['stripe', '줄무늬']], color: l => l.scarf === 'stripe' ? 'stripeC' : 'scarfC', colors: l => ({ on: SCARF, stripe: STRIPE })[l.scarf] || null },
-  { key: 'outer', name: '겉옷', kinds: [['none', '없음'], ['robe', '로브']], color: 'outerC', colors: l => l.outer === 'robe' ? LINING : null },
-  { key: 'hat', name: '모자', kinds: [['none', '없음'], ['wizard', '마법사'], ['santa', '산타'], ['night', '수면 모자']], color: 'outerC', colors: l => l.hat === 'wizard' && l.outer === 'none' ? LINING : null },
-  { key: 'glasses', name: '안경', kinds: [['none', '없음'], ['round', '동그란'], ['square', '뿔테'], ['half', '반무테'], ['sun', '선글라스']], color: 'frame', colors: l => l.glasses === 'none' ? null : FRAME },
-  { key: 'hair', name: '머리', kinds: [['A', '생머리'], ['P', '포니테일']] }
+  { key: 'rider', name: '머리 위', kinds: [['none', '없음'], ['clawd', '클로드']] }
 ];
-export const BASE = { top: 'vest', topC: 'gray', bottom: 'skirt', skirt: 'navy', pantsC: 'sky', slipC: 'pink', legs: 'socks', tightsC: 'black', shoes: 'loafer', shoesC: 'black', scarf: 'none', scarfC: 'cream', stripeC: 'red', outer: 'none', outerC: 'red', hat: 'none', glasses: 'none', frame: 'black', hair: 'A' };
+export const BASE = { top: 'vest', topC: 'gray', bottom: 'skirt', skirt: 'navy', pantsC: 'sky', slipC: 'pink', legs: 'socks', tightsC: 'black', shoes: 'loafer', shoesC: 'black', scarf: 'none', scarfC: 'cream', stripeC: 'red', outer: 'none', outerC: 'red', hat: 'none', glasses: 'none', frame: 'black', hair: 'A', rider: 'none' };
+export const keep = l => ({ hair: l.hair, rider: l.rider });          // 옷 세트를 바꿔도 남는 것
 export const PRESETS = [['uniform', '교복', { ...BASE }], ['winter', '겨울 사복', { ...BASE, top: 'sweater', topC: 'red', skirt: 'charcoal', legs: 'tights', shoes: 'boots', shoesC: 'brown', scarf: 'on' }], ['library', '도서부', { ...BASE, top: 'sweater', topC: 'cream', skirt: 'camel', legs: 'tights', tightsC: 'brown', shoesC: 'brown', glasses: 'round', frame: 'gold' }], ['magic', '마법학교', { ...BASE, skirt: 'charcoal', legs: 'tights', scarf: 'stripe', outer: 'robe', hat: 'wizard', glasses: 'round' }], ['pajama', '잠옷', { ...BASE, top: 'pajama', topC: 'sky', bottom: 'pants', pantsC: 'sky', shoes: 'slipper', hat: 'night' }], ['santa', '산타', { ...BASE, top: 'sweater', topC: 'red', skirt: 'santa', legs: 'tights', tightsC: 'white', shoes: 'boots', scarf: 'on', scarfC: 'white', hat: 'santa' }]];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export function clean(l) {          // 저장된 값에서 아는 것만 받아들인다
   const o = { ...BASE }; for (const r of ROWS) { if (r.kinds?.some(k => k[0] === l?.[r.key])) o[r.key] = l[r.key]; } for (const [k, C] of [['topC', KNIT], ['skirt', SKIRT], ['pantsC', PANTS], ['slipC', SLIP], ['tightsC', TIGHTS], ['shoesC', LEATHER], ['scarfC', SCARF], ['stripeC', STRIPE], ['outerC', LINING], ['frame', FRAME]]) if (own(C, l?.[k])) o[k] = l[k]; return o;
 }
 const FACE = [['top', 'topC', 'bottom', 'legs', 'shoes', 'scarf', 'outer', 'hat', 'glasses'], l => l.bottom === 'pants' ? l.pantsC : l.skirt, l => l.shoes === 'slipper' ? l.slipC : l.shoesC, l => l.legs === 'tights' && l.tightsC, l => l.scarf === 'on' && l.scarfC, l => l.scarf === 'stripe' && l.stripeC, l => (l.outer !== 'none' || l.hat === 'wizard') && l.outerC, l => l.glasses !== 'none' && l.frame];
-export const same = (a, b) => FACE[0].every(k => a[k] === b[k]) && FACE.slice(1).every(f => f(a) === f(b));          // 머리 모양은 세트에 들지 않는다
+export const same = (a, b) => FACE[0].every(k => a[k] === b[k]) && FACE.slice(1).every(f => f(a) === f(b));          // 머리 모양과 머리 위 친구는 세트에 들지 않는다
 export const presetOf = l => PRESETS.find(p => same(p[2], l))?.[0] || null;
 export function random(l) { const pick = a => a[Math.floor(Math.random() * a.length)], k = o => pick(Object.keys(o)); return { ...l, top: pick(['vest', 'sweater', 'sweater', 'pajama']), topC: k(KNIT), bottom: pick(['skirt', 'skirt', 'pants']), skirt: k(SKIRT), pantsC: k(PANTS), slipC: k(SLIP), legs: pick(['socks', 'tights']), tightsC: k(TIGHTS), shoes: pick(['loafer', 'loafer', 'boots', 'slipper']), shoesC: k(LEATHER), scarf: pick(['none', 'none', 'on', 'stripe']), scarfC: k(SCARF), stripeC: k(STRIPE), outer: pick(['none', 'none', 'robe']), outerC: k(LINING), hat: pick(['none', 'none', 'none', 'wizard', 'santa', 'night']), glasses: pick(['none', 'none', 'round', 'square', 'half', 'sun']), frame: k(FRAME) }; }

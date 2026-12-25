@@ -9,7 +9,7 @@ const FS = `precision highp float; precision highp sampler2D; uniform sampler2D 
 void main() { vec3 n = normalize(vN); vec4 q = uShM * vec4(vP + n * .004, 1.); vec2 c = q.xy * .5 + .5; float z = q.z * .5 + .5, s = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) s += step(z - .002, texture2D(tSh, c + vec2(x, y) * 1.6 / 2048.).r); s /= 9.;
   gl_FragColor = vec4(mix(uCol * vec3(.70, .66, .74), uCol, smoothstep(.0, .2, dot(n, uL)) * mix(.35, 1., s)), 1.); }`;
 export const toon = hex => { const c = parseInt(hex.slice(1), 16); return new THREE.ShaderMaterial({ uniforms: { ...G, uW: { value: 0 }, uCol: { value: V(c >> 16, c >> 8 & 255, c & 255).divideScalar(255) } }, vertexShader: VS, fragmentShader: FS }); };
-const ink = new THREE.ShaderMaterial({ uniforms: { uW: { value: .0022 } }, vertexShader: VS, fragmentShader: 'void main() { gl_FragColor = vec4(.17, .11, .10, 1.); }', side: THREE.BackSide });
+export const ink = new THREE.ShaderMaterial({ uniforms: { uW: { value: .0022 } }, vertexShader: VS, fragmentShader: 'void main() { gl_FragColor = vec4(.17, .11, .10, 1.); }', side: THREE.BackSide });
 export function part(g, geo, mat, at = [0, 0, 0], line = true) {
   const m = new THREE.Mesh(geo, mat); m.position.set(...at); m.frustumCulled = false; m.renderOrder = 2; g.add(m);
   if (line) { const o = new THREE.Mesh(geo, ink); o.position.copy(m.position); o.frustumCulled = false; o.renderOrder = 3.5; g.add(o); api.outlines.push(o); } return m;
@@ -76,14 +76,14 @@ function castSpell(t, w) {                                 // 지팡이로 원�
   arm(false, V(mix(-.215 + .045 * Math.cos(a), -.20), mix(.045 + .045 * Math.sin(a), .035), mix(.215, .315)).applyMatrix4(m), handRot(false, V(mix(-.25 + .2 * Math.cos(a), -.18), mix(.35 + .2 * Math.sin(a), -.25), .9).transformDirection(m), V(.95, .1, .2).transformDirection(m)), V(-.8, -1, -.2), w); fingers(false, [[.9, 1.1, .6], [1.1, 1.2, .7], [1.2, 1.2, .7], [1.2, 1.2, .7]], [.7, .4, .3], w);
 }
 const tip = V(); export const wand = { on: false, burst: false, tip };
-export const DO = {}, POSES = [['sitE', 'sit'], ['guitarS', 'sit'], ['phoneS', 'sit'], ['sleepS', 'sit'], ['guitarK', 'kneel'], ['sleepK', 'kneel'], ['phone', 'stand'], ['spell', 'stand'], ['spellS', 'sit']];          // 다른 파일이 더 넣는다: DO는 종류마다 손과 소품을 놓는 함수, POSES는 [이름, 바탕 자세]
-export const KIND = { spell: 'wand', spellS: 'wand', guitarK: 'guitar', guitarS: 'guitar', phone: 'phone', phoneS: 'phone', sleepK: 'sleep', sleepS: 'sleep', sitE: 'sit' }, SITS = /S$|E$|^broom$/; export const turn = (n, x, y, z, w) => bones[n].quaternion.premultiply(E(x * w, y * w, z * w));
+export const extra = [], DO = {}, POSES = [['sitE', 'sit'], ['guitarS', 'sit'], ['phoneS', 'sit'], ['sleepS', 'sit'], ['guitarK', 'kneel'], ['crouchK', 'squat'], ['sleepK', 'kneel'], ['phone', 'stand'], ['spell', 'stand'], ['spellS', 'sit']];          // 다른 파일이 더 넣는다: DO는 종류마다 손과 소품을 놓는 함수, POSES는 [이름, 바탕 자세]
+export const KIND = { spell: 'wand', spellS: 'wand', guitarK: 'guitar', guitarS: 'guitar', phone: 'phone', phoneS: 'phone', sleepK: 'sleep', sleepS: 'sleep', sitE: 'sit', crouchK: 'crouch' }, SITS = /S$|E$|^broom$/; export const turn = (n, x, y, z, w) => bones[n].quaternion.premultiply(E(x * w, y * w, z * w));
 export const kindOf = id => KIND[id];
 let clock = 0, seen = '', age = 0; export const music = { on: false, bpm: 0, beat: 0 };
 function overlay(kind, t, w, dt, look) {
   const s = Math.sin; if (!kind) return;
   turn('Spine', .008 * s(t * 1.55), .012 * s(t * .62), .006 * s(t * .62), w); turn('Chest', -.012 * s(t * 1.55), .010 * s(t * .62), 0, w);
-  if (kind === 'sit' || kind === 'wand' || kind === 'broom' || kind === 'guitar' || kind === 'phone' && t % 11 > 9) { const k = kind === 'guitar' ? .35 : 1; turn('Neck', look.y * .35 * k, look.x * .35 * k, 0, w); turn('Head', look.y * .45 * k, look.x * .5 * k, .018 * s(t * .47), w); }
+  if (kind === 'sit' || kind === 'crouch' || kind === 'wand' || kind === 'broom' || kind === 'guitar' || kind === 'phone' && t % 11 > 9) { const k = kind === 'guitar' ? .35 : 1; turn('Neck', look.y * .35 * k, look.x * .35 * k, 0, w); turn('Head', look.y * .45 * k, look.x * .5 * k, .018 * s(t * .47), w); }
   if (SITS.test(state.pose)) for (const [sd, p] of [['_L', 0], ['_R', 2.4]]) turn('LowerLeg' + sd, .16 * s(t * 1.9 + p) - .04, 0, 0, w * (kind === 'sleep' ? .15 : .55 + .45 * s(t * .23)));
   if (kind === 'guitar') { const b = clock * Math.PI; turn('Head', .10 + .05 * Math.abs(s(b)), -.10, .05 * s(b / 2), w); turn('Neck', .05, -.06, .03 * s(b / 2), w); turn('Chest', 0, 0, .018 * s(b / 2), w); }
   if (kind === 'phone') { turn('Neck', .16, -.03, 0, w); turn('Head', .20, -.05, .03 * s(t * .7), w); }
@@ -113,6 +113,7 @@ api.over = dt => {                                         // 원래 자세가 �
   overlay(kind, age, ease(clamp((age - .15) / .6, 0, 1)), dt, look);
   pet += (look.pet - pet) * (1 - Math.exp(-dt * 7)); if (pet > .01) { turn('Neck', .06, 0, -.05 * look.side, pet); turn('Head', .10 + .02 * Math.sin(age * 5), 0, -.13 * look.side, pet); }
   bob += ((music.on && seen === 'idle' ? 1 : 0) - bob) * (1 - Math.exp(-dt * 3)); if (bob > .01) { const b = clock * Math.PI; turn('Head', .03 + .07 * Math.abs(Math.sin(b)), 0, .05 * Math.sin(b / 2), bob); turn('Chest', 0, 0, .02 * Math.sin(b / 2), bob); }          // 노래에 맞춰 까딱
+  for (const f of extra) f(dt);          // 자세가 바뀌어도 이어지는 움직임 (jump.js)
   ledge.visible = shade.visible = /S$|E$/.test(seen) && age > .35;
   for (const p in props) { const k = kind === p ? ease(clamp((age - .3) / .3, 0, 1)) : 0; props[p].visible = k > 0; if (k) props[p].scale.setScalar(Math.max(.01, k)); }
   wand.on = kind === 'wand' && age > .7; if (wand.on) { props.wand.updateWorldMatrix(true, false); tip.set(0, .205, 0).applyMatrix4(props.wand.matrixWorld); wand.burst = age % 3.2 > 2.25 && age % 3.2 < 2.6; }

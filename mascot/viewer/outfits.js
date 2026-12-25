@@ -4,6 +4,7 @@ import { KNIT, SKIRT, TIGHTS, LEATHER, SCARF, STRIPE, LINING, FRAME, PANTS,  SLI
 import { glasses } from './glasses.js';
 import { hat } from './hat.js';
 import { slippers } from './slippers.js';
+import { ride } from './rider.js';
 const { THREE } = api, bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, ints = s => new Uint32Array(bytes(s)); export let look = { ...BASE };
 export const start = l => { look = clean(l); };
 let W, tex, ctx, orig, ids, map, geo = {}, extra = [], sleeve = [], painted = '';
@@ -33,5 +34,5 @@ export function wear(l) {
   look = clean(l); if (!W) return; const pj = look.top === 'pajama', pants = look.bottom === 'pants', slip = look.shoes === 'slipper', sw = look.top !== 'vest', scarf = look.scarf !== 'none', robe = look.outer === 'robe', tights = look.legs === 'tights', boots = look.shoes === 'boots';
   index('Cloth', ['base', ...(sw || robe ? [] : ['shirt']), ...(scarf ? [] : pj ? ['collar'] : ['collar', 'tie']), ...(pants ? [] : ['skirt'])]); index('ClothShoes', [...(slip ? [] : ['base']), ...(boots ? [] : ['sock'])]); index('Body', ['base', ...(sw ? [] : ['arm']), ...(tights || pants ? [] : ['leg'])]);
   const n = index('extra', [...(sw ? ['sleeve'] : []), ...(boots ? ['boot'] : []), ...(tights && !pants ? ['tights'] : []), ...(pants ? ['pants'] : []), ...(pj ? ['trim'] : []), ...(scarf ? ['scarf'] : []), ...(robe ? ['robe', 'lining'] : [])]); for (const o of extra) o.visible = n > 0; for (const o of sleeve) o.visible = !sw;
-  paint(look); glasses(look.glasses, FRAME[look.frame][1]); hat(look.hat, look.hat === 'night' ? KNIT[look.topC][1] || '#a5a5aa' : LINING[look.outerC][1]); slippers(slip, SLIP[look.slipC][1]); if (api.state.hair !== look.hair) api.hair(look.hair);
+  paint(look); glasses(look.glasses, FRAME[look.frame][1]); hat(look.hat, look.hat === 'night' ? KNIT[look.topC][1] || '#a5a5aa' : LINING[look.outerC][1]); slippers(slip, SLIP[look.slipC][1]); ride(look.rider === 'clawd'); if (api.state.hair !== look.hair) api.hair(look.hair);
 }

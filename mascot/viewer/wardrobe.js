@@ -1,5 +1,5 @@
 // 옷장 창. 고르면 main.js를 거쳐 캐릭터가 바로 갈아입는다
-import { ROWS, PRESETS, clean, presetOf, random } from './wear-data.js';
+import { ROWS, PRESETS, keep, clean, presetOf, random } from './wear-data.js';
 const host = window.host, el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; }, NATIVE = { topC: '#a5a5aa', skirt: '#262a52,#6f7399', shoesC: '#2a2930' };
 let look; try { look = clean(JSON.parse(new URLSearchParams(location.search).get('look'))); } catch { look = clean({}); }
 const send = l => { look = clean(l); host.look(look); draw(); }, press = (b, on) => { b.setAttribute('aria-pressed', on); return b; };
@@ -8,7 +8,7 @@ function swatch(key, c) { const col = c[1] ? (key === 'skirt' || key === 'stripe
 function draw() {
   const at = document.activeElement?.dataset?.id, set = presetOf(look);
   const dice = el('button', { type: 'button', onclick: () => send(random(look)) }); dice.innerHTML = DICE; dice.append('랜덤'); dice.dataset.id = 'random';
-  document.querySelector('#sets').replaceChildren(...PRESETS.map(([id, name, l]) => { const b = press(el('button', { type: 'button', onclick: () => send({ ...l, hair: look.hair }) }, el('img', { src: `ui/${id}.png`, alt: '' }), name), id === set); b.dataset.id = 'set-' + id; return b; }), dice);
+  document.querySelector('#sets').replaceChildren(...PRESETS.map(([id, name, l]) => { const b = press(el('button', { type: 'button', onclick: () => send({ ...l, ...keep(look) }) }, el('img', { src: `ui/${id}.png`, alt: '' }), name), id === set); b.dataset.id = 'set-' + id; return b; }), dice);
   document.querySelector('#rows').replaceChildren(...ROWS.map(r => {
     const o = el('div', { className: 'o' }), C = r.color && r.colors(look), key = typeof r.color === 'function' ? r.color(look) : r.color;
     if (r.kinds) o.append(el('div', { className: 'k' }, ...r.kinds.map(([v, n]) => { const b = press(el('button', { type: 'button', onclick: () => send({ ...look, [r.key]: v }) }, v === 'none' ? el('span', { className: 'no' }) : el('img', { src: `ui/${r.key}-${v}.png`, alt: '' }), n), look[r.key] === v); b.dataset.id = r.key + v; return b; })));
