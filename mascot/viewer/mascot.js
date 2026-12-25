@@ -75,7 +75,7 @@ function acting(dt) {
   for (let i = 0; i < 6; i++) { if (typeof waitFor === 'number' ? (waitFor -= i ? 0 : dt) > 0 : waitFor && !waitFor()) return; const r = play.next(); if (r.done) { closeRoom(); rest(rand(5, 9)); return; } waitFor = r.value || 0; }
 }
 // ---------------------------------------------------------------- 공장: 고장 난 기계로 달려가 고치고, 가끔 돌아다니며 점검한다
-let fac = null, fixIn = 0, asked = false; const PRODUCT = ['', '', '철판', '톱니', '모터', '장난감 로봇'], toM = d => d * VIEW.h / innerHeight, boss = () => fits.look.outer === 'work' || fits.look.hat === 'helmet';
+let fac = null, fixIn = 0, asked = false; const PRODUCT = ['', '', '철판', '톱니', '모터', '엔진'], toM = d => d * VIEW.h / innerHeight, boss = () => fits.look.outer === 'work' || fits.look.hat === 'helmet';
 host.on('fac', v => { const was = fac; fac = v; if (v?.broken >= 0 && was?.broken !== v.broken) { fixIn = rand(1.5, 4); asked = false; } if (was && v && v.level > was.level && !asleep) { face('happy', 5); if (win.talk) say(`공장이 커졌어!\n이제 ${PRODUCT[v.level]}도 만들 수 있어`, 6); } });
 function* goTo(x) {
   const m = toM(Math.abs(x - win.x)), d = Math.sign(x - win.x), p = m > 2 ? 'run_loop' : 'walk'; if (m < .05) return; let t = 0; pace(p, 0, -d * WALK_AZ); yield () => Math.abs(az - azT) < .5; host.walk(going = d * (api.clips[p].belt || .8) * Math.sin(WALK_AZ)); yield () => (x - win.x) * d <= 2 || bye || (t += tickDt) > 30; host.walk(going = 0);
