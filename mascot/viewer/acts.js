@@ -39,10 +39,10 @@ function makePhone() { const g = new THREE.Group(); part(g, box(.132, .009, .066
 // ---------------------------------------------------------------- 팔 IK
 let bones; const A = V(), B = V(), C = V(), D = V(), N = V(), Zv = V(), M = new THREE.Matrix4(), qp = new THREE.Quaternion(), qu = new THREE.Quaternion(), ql = new THREE.Quaternion();
 const basis = (x, y) => { Zv.crossVectors(x, y); return M.makeBasis(x, y, Zv); };
-function handRot(L, fingers, palm) {                       // 손가락 방향과 손바닥이 보는 방향 -> 손의 월드 회전 (T 포즈: 손가락 ±X, 손바닥 -Y)
+export function handRot(L, fingers, palm) {                       // 손가락 방향과 손바닥이 보는 방향 -> 손의 월드 회전 (T 포즈: 손가락 ±X, 손바닥 -Y)
   const x = fingers.clone().normalize().multiplyScalar(L ? 1 : -1), y = palm.clone().negate(); y.addScaledVector(x, -y.dot(x)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(basis(x, y));
 }
-function arm(L, wrist, hand, pole, w = 1) {
+export function arm(L, wrist, hand, pole, w = 1) {
   const s = L ? '_L' : '_R', U = bones['UpperArm' + s], Lo = bones['LowerArm' + s], H = bones['Hand' + s], k = L ? 1 : -1, a = .224, b = .204;
   U.getWorldPosition(A); D.copy(wrist).sub(A); const d = clamp(D.length(), .06, a + b - .003); D.normalize(); const x = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x * x));
   C.copy(pole).addScaledVector(D, -C.copy(pole).dot(D)).normalize(); B.copy(D).multiplyScalar(x).addScaledVector(C, h); N.copy(D).multiplyScalar(d).sub(B).normalize(); B.normalize();
@@ -50,14 +50,14 @@ function arm(L, wrist, hand, pole, w = 1) {
   qu.setFromRotationMatrix(basis(X1, Y)); ql.setFromRotationMatrix(basis(X2, Y)); U.parent.getWorldQuaternion(qp);
   U.quaternion.slerp(qp.invert().multiply(qu), w); Lo.quaternion.slerp(qu.clone().invert().multiply(ql), w); H.quaternion.slerp(ql.clone().invert().multiply(hand), w); U.updateWorldMatrix(false, true);
 }
-function fingers(L, curl, thumb = [0, 0, 0], w = 1, spread = 0) {          // curl: 검지부터 새끼까지 [첫 마디, 둘째, 셋째]
+export function fingers(L, curl, thumb = [0, 0, 0], w = 1, spread = 0) {          // curl: 검지부터 새끼까지 [첫 마디, 둘째, 셋째]
   const s = L ? '_L' : '_R', k = L ? -1 : 1; ['Index', 'Middle', 'Ring', 'Little'].forEach((n, i) => curl[i].forEach((c, j) => bones[n + (j + 1) + s]?.quaternion.slerp(E(0, j ? 0 : k * spread * (i - 1.5), k * c), w)));
   thumb.forEach((c, j) => bones[`Thumb${j + 1}${s}`]?.quaternion.slerp(E(0, -k * c, k * c * .3), w));
 }
 
 // ---------------------------------------------------------------- 동작
 const makeWand = () => { const g = new THREE.Group(), P = [[0, -.045], [.0052, -.045], [.0058, -.030], [.0044, -.024], [.0058, -.016], [.0050, .010], [.0036, .016], [.0030, .10], [.0016, .205], [0, .206]].map(p => new THREE.Vector2(...p)); part(g, new THREE.LatheGeometry(P, 12), toon('#7a4b2c')); g.position.set(-.072, -.024, -.002); g.quaternion.setFromUnitVectors(V(0, 1, 0), V(-.42, -.05, .90).normalize()); return g; };
-const props = {}, CHORD = [[.345, [.95, .95, .7], [.8, 1.1, .7], [1., 1., .7], [.6, .6, .4]], [.315, [.75, 1.1, .7], [1., 1., .8], [.75, 1.05, .7], [.8, .9, .5]], [.345, [1., 1., .8], [1., 1., .7], [.7, 1.1, .6], [.5, .5, .4]], [.285, [.9, 1., .7], [.75, 1.1, .7], [.95, .95, .7], [.95, .95, .6]]];
+export const props = {}; const CHORD = [[.345, [.95, .95, .7], [.8, 1.1, .7], [1., 1., .7], [.6, .6, .4]], [.315, [.75, 1.1, .7], [1., 1., .8], [.75, 1.05, .7], [.8, .9, .5]], [.345, [1., 1., .8], [1., 1., .7], [.7, 1.1, .6], [.5, .5, .4]], [.285, [.9, 1., .7], [.75, 1.1, .7], [.95, .95, .7], [.95, .95, .6]]];
 const gx = { at: CHORD[0][0], c: CHORD[0].slice(1).map(a => a.slice()) }, KICK = [1, 0, 1, 1, 0, 1, 1, 1];          // KICK: 8분음표마다 줄을 치는지 (D _ D U _ U D U)
 function playGuitar(beat, w, dt) {
   const g = props.guitar, m = g.matrixWorld, dir = v => v.transformDirection(m), at = v => v.applyMatrix4(m); g.updateWorldMatrix(true, false);
@@ -76,18 +76,19 @@ function castSpell(t, w) {                                 // 지팡이로 원�
   arm(false, V(mix(-.215 + .045 * Math.cos(a), -.20), mix(.045 + .045 * Math.sin(a), .035), mix(.215, .315)).applyMatrix4(m), handRot(false, V(mix(-.25 + .2 * Math.cos(a), -.18), mix(.35 + .2 * Math.sin(a), -.25), .9).transformDirection(m), V(.95, .1, .2).transformDirection(m)), V(-.8, -1, -.2), w); fingers(false, [[.9, 1.1, .6], [1.1, 1.2, .7], [1.2, 1.2, .7], [1.2, 1.2, .7]], [.7, .4, .3], w);
 }
 const tip = V(); export const wand = { on: false, burst: false, tip };
-const KIND = { spell: 'wand', spellS: 'wand',  guitarK: 'guitar', guitarS: 'guitar', phone: 'phone', phoneS: 'phone', sleepK: 'sleep', sleepS: 'sleep', sitE: 'sit' }, turn = (n, x, y, z, w) => bones[n].quaternion.premultiply(E(x * w, y * w, z * w));
+export const DO = {}, POSES = [['sitE', 'sit'], ['guitarS', 'sit'], ['phoneS', 'sit'], ['sleepS', 'sit'], ['guitarK', 'kneel'], ['sleepK', 'kneel'], ['phone', 'stand'], ['spell', 'stand'], ['spellS', 'sit']];          // 다른 파일이 더 넣는다: DO는 종류마다 손과 소품을 놓는 함수, POSES는 [이름, 바탕 자세]
+export const KIND = { spell: 'wand', spellS: 'wand', guitarK: 'guitar', guitarS: 'guitar', phone: 'phone', phoneS: 'phone', sleepK: 'sleep', sleepS: 'sleep', sitE: 'sit' }, SITS = /S$|E$|^broom$/; export const turn = (n, x, y, z, w) => bones[n].quaternion.premultiply(E(x * w, y * w, z * w));
 export const kindOf = id => KIND[id];
 let clock = 0, seen = '', age = 0; export const music = { on: false, bpm: 0, beat: 0 };
 function overlay(kind, t, w, dt, look) {
   const s = Math.sin; if (!kind) return;
   turn('Spine', .008 * s(t * 1.55), .012 * s(t * .62), .006 * s(t * .62), w); turn('Chest', -.012 * s(t * 1.55), .010 * s(t * .62), 0, w);
-  if (kind === 'sit' || kind === 'wand' || kind === 'guitar' || kind === 'phone' && t % 11 > 9) { const k = kind === 'guitar' ? .35 : 1; turn('Neck', look.y * .35 * k, look.x * .35 * k, 0, w); turn('Head', look.y * .45 * k, look.x * .5 * k, .018 * s(t * .47), w); }
-  if (/S$|E$/.test(state.pose)) for (const [sd, p] of [['_L', 0], ['_R', 2.4]]) turn('LowerLeg' + sd, .16 * s(t * 1.9 + p) - .04, 0, 0, w * (kind === 'sleep' ? .15 : .55 + .45 * s(t * .23)));
+  if (kind === 'sit' || kind === 'wand' || kind === 'broom' || kind === 'guitar' || kind === 'phone' && t % 11 > 9) { const k = kind === 'guitar' ? .35 : 1; turn('Neck', look.y * .35 * k, look.x * .35 * k, 0, w); turn('Head', look.y * .45 * k, look.x * .5 * k, .018 * s(t * .47), w); }
+  if (SITS.test(state.pose)) for (const [sd, p] of [['_L', 0], ['_R', 2.4]]) turn('LowerLeg' + sd, .16 * s(t * 1.9 + p) - .04, 0, 0, w * (kind === 'sleep' ? .15 : .55 + .45 * s(t * .23)));
   if (kind === 'guitar') { const b = clock * Math.PI; turn('Head', .10 + .05 * Math.abs(s(b)), -.10, .05 * s(b / 2), w); turn('Neck', .05, -.06, .03 * s(b / 2), w); turn('Chest', 0, 0, .018 * s(b / 2), w); }
   if (kind === 'phone') { turn('Neck', .16, -.03, 0, w); turn('Head', .20, -.05, .03 * s(t * .7), w); }
   if (kind === 'sleep') { const n = (t % 5.2) / 5.2, nod = n < .8 ? ease(n / .8) : 1 - ease((n - .8) / .2); turn('Neck', .10 + .16 * nod, 0, .05, w); turn('Head', .12 + .26 * nod, 0, .08 + .04 * nod, w); turn('Spine', .05 * nod, 0, .02 * nod, w); }
-  bones.UpperChest.updateWorldMatrix(true, true); if (kind === 'guitar') playGuitar(clock, w, dt); else if (kind === 'phone') holdPhone(t, w); else if (kind === 'wand') castSpell(t, w);
+  bones.UpperChest.updateWorldMatrix(true, true); if (kind === 'guitar') playGuitar(clock, w, dt); else if (kind === 'phone') holdPhone(t, w); else if (kind === 'wand') castSpell(t, w); else DO[kind]?.(t, w, dt);
 }
 export const SEAT = .4128;                                 // 앉은 면의 높이(m). main.js의 SEAT와 같다
 const ledge = new THREE.Mesh(box(3, SEAT, .7), new THREE.MeshBasicMaterial({ colorWrite: false })); ledge.position.set(0, SEAT / 2, .073 - .35); ledge.renderOrder = -5; ledge.frustumCulled = false; ledge.visible = false; api.scene.add(ledge); api.outlines.push(ledge);          // 창 모서리 자리: 보이지 않고 뒤에 있는 것만 가린다
@@ -98,18 +99,20 @@ shade.position.set(0, (SEAT - .06) / 2, .0745); shade.renderOrder = 1; shade.fru
 export function setup() {
   bones = api.bones; props.guitar = makeGuitar(); bones.UpperChest.add(props.guitar); props.phone = makePhone(); bones.Hand_R.add(props.phone); props.wand = makeWand(); bones.Hand_R.add(props.wand); for (const p in props) props[p].visible = false;
   const zero = { x: 0, y: 0 }, was = state.pose, keep = Object.values(bones).map(b => [b, b.quaternion.clone()]), hip = bones.Hips.position.clone();
-  for (const [id, base] of [['sitE', 'sit'], ['guitarS', 'sit'], ['phoneS', 'sit'], ['sleepS', 'sit'], ['guitarK', 'kneel'], ['sleepK', 'kneel'], ['phone', 'stand'], ['spell', 'stand'], ['spellS', 'sit']]) {
+  for (const [id, base] of POSES) {
     const K = api.clips[base].keys[0], rot = {}; for (const n in bones) if (!/^(Hair|Bangs|Skirt)/.test(n)) K.rot[n] ? bones[n].quaternion.copy(K.rot[n]) : bones[n].quaternion.identity(); bones.Hips.position.copy(V(0, .88, -.002)).add(K.hips); bones.Hips.updateWorldMatrix(true, true);
     state.pose = id; if (id !== 'sitE') overlay(KIND[id], 0, 1, 0, zero); for (const n in bones) if (!/^(Hair|Bangs|Skirt|Eye|ShoulderHalf|Elbow|Forearm|HipSwing|KneeBend)/.test(n)) rot[n] = bones[n].quaternion.clone();
     if (id !== 'sitE') { for (const n of ['Neck', 'Head', 'Spine', 'Chest']) rot[n] = (K.rot[n] || new THREE.Quaternion()).clone(); } api.clips[id] = { id, loop: false, dur: 0, keys: [{ t: 0, hips: K.hips.clone(), rot }] };
   }
   state.pose = was; for (const [b, q] of keep) b.quaternion.copy(q); bones.Hips.position.copy(hip); bones.Hips.updateWorldMatrix(true, true);
 }
-export const look = { x: 0, y: 0, tx: 0, ty: 0 };
+export const look = { x: 0, y: 0, tx: 0, ty: 0, pet: 0, side: 0 }; let pet = 0, bob = 0;          // pet: 쓰다듬는 중(0~1), side: 손이 있는 쪽
 api.over = dt => {                                         // 원래 자세가 정해진 뒤, 머리카락과 치마를 계산하기 전
   if (state.pose !== seen) { seen = state.pose; age = 0; } age += dt; const kind = KIND[seen], f = 1 - Math.exp(-dt * 4); look.x += (look.tx - look.x) * f; look.y += (look.ty - look.y) * f;
-  clock = kind === 'guitar' && music.on && music.bpm ? clock + dt * music.bpm / 60 : clock + dt * 96 / 60;
+  clock = music.on && music.bpm ? clock + dt * music.bpm / 60 : clock + dt * 96 / 60;
   overlay(kind, age, ease(clamp((age - .15) / .6, 0, 1)), dt, look);
+  pet += (look.pet - pet) * (1 - Math.exp(-dt * 7)); if (pet > .01) { turn('Neck', .06, 0, -.05 * look.side, pet); turn('Head', .10 + .02 * Math.sin(age * 5), 0, -.13 * look.side, pet); }
+  bob += ((music.on && seen === 'idle' ? 1 : 0) - bob) * (1 - Math.exp(-dt * 3)); if (bob > .01) { const b = clock * Math.PI; turn('Head', .03 + .07 * Math.abs(Math.sin(b)), 0, .05 * Math.sin(b / 2), bob); turn('Chest', 0, 0, .02 * Math.sin(b / 2), bob); }          // 노래에 맞춰 까딱
   ledge.visible = shade.visible = /S$|E$/.test(seen) && age > .35;
   for (const p in props) { const k = kind === p ? ease(clamp((age - .3) / .3, 0, 1)) : 0; props[p].visible = k > 0; if (k) props[p].scale.setScalar(Math.max(.01, k)); }
   wand.on = kind === 'wand' && age > .7; if (wand.on) { props.wand.updateWorldMatrix(true, false); tip.set(0, .205, 0).applyMatrix4(props.wand.matrixWorld); wand.burst = age % 3.2 > 2.25 && age % 3.2 < 2.6; }

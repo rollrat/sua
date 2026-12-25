@@ -16,13 +16,15 @@ npm start
 
 ## 조작과 코드
 
-- 클릭: 반응하고 옷 세트와 옷장 버튼이 뜸 (옷장에서는 상의·치마·다리·신발·목도리·겉옷·모자·안경·머리와 색을 따로 고름) / 드래그: 옮기기 / 우클릭 또는 트레이 아이콘: 메뉴와 종료
+- 클릭: 반응하고 옷 세트와 옷장 버튼이 뜸 (옷장에서는 상의·하의·다리·신발·목도리·겉옷·모자·안경·머리와 색을 따로 고르고 내 코디로 저장) / 드래그: 옮기기 / 우클릭 또는 트레이 아이콘: 메뉴와 종료
+- Ctrl+휠: 크기 조절 / 머리나 고양이 위에서 마우스를 문지르면 쓰다듬기
+- 우클릭 메뉴: 공부 타이머(25·50분), 책 읽기·노트북·공부, 빗자루 타기, 고양이 색, 말 걸기, 밤(23~6시) 잠옷, 자동 실행(기본은 꺼짐)
 - 창 윗변에 떨어뜨리면 걸터앉습니다. 3분 동안 입력이 없으면 졸고, 노래가 나오면 기타를 치거나 춤을 춥니다
 - 로브나 마법사 모자를 쓰면 가끔 지팡이로 마법을 씁니다 (메뉴의 마법 쓰기로도 가능)
-- 기타·폰·지팡이와 손 자세: `viewer/acts.js` / 노래 감지: `viewer/music.js` / 창 위치 읽기: `win32.js`
+- 기타·폰·지팡이와 손 자세: `viewer/acts.js` / 책상·책·노트북: `viewer/desk.js` / 헤드폰·빗자루·눈: `viewer/gear.js` / 고양이: `viewer/cat.js` / 말풍선 문구: `viewer/talk.js` / 노래 감지: `viewer/music.js` / 창 위치 읽기: `win32.js`
 - 행동 확률과 시간: `viewer/mascot.js`의 `next()`
 - 창 이동, 메뉴, 설정: `main.js`
-- 옷: `viewer/outfits.js`(입히기와 색칠), `viewer/wear-data.js`(종류와 색), `viewer/glasses.js`(안경), `viewer/hat.js`(모자), `viewer/wardrobe.html`(옷장 창) / 추가 옷 메시와 텍스처는 `python make_wear.py`가 만든다
+- 옷: `viewer/outfits.js`(입히기와 색칠), `viewer/wear-data.js`(종류와 색), `viewer/glasses.js`(안경), `viewer/hat.js`(모자), `viewer/slippers.js`(슬리퍼), `viewer/wardrobe.html`(옷장 창) / 추가 옷 메시와 텍스처는 `python make_wear.py`가 만든다
 
 노래 감지는 PC에서 나는 소리의 크기 변화만 계산하고, 창에 걸터앉을 때는 창의 위치만 읽습니다. 둘 다 저장하거나 보내지 않습니다.
 

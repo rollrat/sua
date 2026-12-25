@@ -154,7 +154,12 @@ function hair(k) {          // the other hairstyle.  It is there at once and at 
 }
 function swing(dt) {          // hair and skirt.  While one pose or outfit changes into another they are carried along with the hips, so nothing flies up, and glide to where they will lie at rest in the new pose (hair also through an arm, so that no lock gets stuck on the wrong side and has to jump); afterwards they swing freely
   const m = vrm.springBoneManager, H = bones.Hips; vrm.nodeConstraintManager?.update(); scene.updateMatrixWorld(); if (!m) return; if (held === 0 && hipOk) lie = resting(); if (lie && !lie.done && held < .42) workOut(lie, Math.ceil(dt * 280)); const k = hipOk && lie ? 1 - THREE.MathUtils.smoothstep(held, .52, .7) : 0; weightless(k === 1 && held > .2 && held < .42);
-  if (k > 0) { hipW.copy(H.matrixWorld).multiply(hipM); const back = k < 1 ? 0 : THREE.MathUtils.smoothstep(held, .15, .42); for (const j of m.joints) { aim.copy(lie.at.get(j)).applyMatrix4(H.matrixWorld); for (const v of [j._currentTail, j._prevTail]) v.lerp(v3.copy(v).applyMatrix4(hipW), k).lerp(aim, back); } } hipM.copy(H.matrixWorld).invert(); hipOk = true; m.update(dt);
+  if (k > 0) { hipW.copy(H.matrixWorld).multiply(hipM); const back = k < 1 ? 0 : THREE.MathUtils.smoothstep(held, .15, .42); for (const j of m.joints) { aim.copy(lie.at.get(j)).applyMatrix4(H.matrixWorld); for (const v of [j._currentTail, j._prevTail]) v.lerp(v3.copy(v).applyMatrix4(hipW), k).lerp(aim, back); } } hipM.copy(H.matrixWorld).invert(); hipOk = true; springs(m, dt);
+}
+const BASE = new Map(), wind = new THREE.Vector3();
+function springs(m, dt) {          // three-vrm brakes hair and skirt once per frame, whatever the frame took: at 165 Hz they would hang stiff.  Same brake and same pull per second as at 60 Hz
+  if (dt > 0) for (const j of m.joints) { const s = j.settings; if (BASE.has(s)) continue; const d = s.dragForce, d2 = 1 - (1 - d) ** (dt * 60), k = d > 0 ? d2 / d : dt * 60; BASE.set(s, [d, s.stiffness, s.gravityPower, s.gravityDir]); if (wind.lengthSq() > 1e-6 && j.bone.name.startsWith('Hair')) { const g = s.gravityDir.clone().multiplyScalar(s.gravityPower).add(wind); s.gravityPower = g.length(); s.gravityDir = g.normalize(); } s.dragForce = d2; s.stiffness *= k; s.gravityPower *= k; }
+  m.update(dt); for (const [s, [d, f, g, n]] of BASE) { s.dragForce = d; s.stiffness = f; s.gravityPower = g; s.gravityDir = n; } BASE.clear();
 }
 function faces(dt) {
   if (state.blink && !RM.matches) { blinkT -= dt; if (blinkT < 0) { blinkV = 1; blinkT = 2.4 + Math.random() * 3.2; } } blinkV = Math.max(0, blinkV - dt * 6.2); const b = Math.min(1, Math.sin(Math.min(1, blinkV) * Math.PI) * 1.15), D = faceMeshes[0].morphTargetDictionary, W = faceMeshes[0].morphTargetInfluences;
@@ -218,7 +223,7 @@ function panel() {
 }
 panel();
 $('#fold').addEventListener('click', () => { const w = document.body.classList.toggle('wide'), b = $('#fold'); b.textContent = w ? '조작판 열기' : '조작판 닫기'; b.setAttribute('aria-expanded', !w); resize(); if (now.view) goto(now.view, true); });
-export const api = { dress, FEET, state, goto, step, render, resize, G, THREE, get bones() { return bones; }, get vrm() { return vrm; }, KIND, mats, scene, camera, ctl, outlines, setMode, wear, hair, pose, now, extent, get clips() { return CLIP; }, low, get bare() { return BARE; }, setLook: (x, y) => { lookT.set(x, y); } }; window.api = api;
+export const api = { wind, dress, FEET, state, goto, step, render, resize, G, THREE, get bones() { return bones; }, get vrm() { return vrm; }, KIND, mats, scene, camera, ctl, outlines, setMode, wear, hair, pose, now, extent, get clips() { return CLIP; }, low, get bare() { return BARE; }, setLook: (x, y) => { lookT.set(x, y); } }; window.api = api;
 resize(); goto(Q.get('view') || 'full', true);
 load(Q.get('model') || 'model.json').then(async () => {
   document.body.classList.add('ready'); facts(); if (Q.has('pose')) { pose(Q.get('pose')); panel.mark(); goto(now.view, true); } if (Q.get('ol') === '0') state.outline = false; if (Q.has('expr')) state.target[Q.get('expr')] = 1; if (Q.has('mode')) { setMode(+Q.get('mode')); }

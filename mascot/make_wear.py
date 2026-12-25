@@ -19,11 +19,11 @@ cloth, shoes, body = mesh('Cloth'), mesh('ClothShoes'), mesh('Body'); node = {n.
 def comps(M, f): return [i for i in np.unique(M['c']) if f(M['P'][np.unique(M['F'][M['c'] == i])])]          # 연결된 덩어리를 크기와 위치로 찾는다
 size = lambda M, i: (M['c'] == i).sum(); vert = lambda M, L: np.unique(M['F'][np.isin(M['c'], L)])
 VEST = [i for i in np.unique(cloth['c']) if size(cloth, i) == 10952]; SKIRT = [i for i in np.unique(cloth['c']) if size(cloth, i) == 6544]; SLEEVE = [i for i in np.unique(cloth['c']) if size(cloth, i) == 3360]; RIB = [i for i in np.unique(cloth['c']) if size(cloth, i) == 480]
-TIE = [i for i in np.unique(cloth['c']) if size(cloth, i) in (240, 224, 96)]; COLLAR = [i for i in np.unique(cloth['c']) if size(cloth, i) == 1080]; SOCK = [i for i in np.unique(shoes['c']) if size(shoes, i) == 2048]; LEG = comps(body, lambda p: p[:, 1].max() < .8); ARM = comps(body, lambda p: abs(p[:, 0]).max() > .5)
-ok = lambda L, n: len(L) == n or (_ for _ in ()).throw(SystemExit(f'{L} != {n}')); [ok(*x) for x in [(VEST, 1), (SKIRT, 1), (SLEEVE, 2), (RIB, 3), (TIE, 3), (COLLAR, 1), (SOCK, 2), (LEG, 2), (ARM, 2)]]
+TIE = [i for i in np.unique(cloth['c']) if size(cloth, i) in (240, 224, 96)]; COLLAR = [i for i in np.unique(cloth['c']) if size(cloth, i) == 1080]; SOCK = [i for i in np.unique(shoes['c']) if size(shoes, i) == 2048]; SHORT = [i for i in np.unique(cloth['c']) if size(cloth, i) == 4616]; LEG = comps(body, lambda p: p[:, 1].max() < .8); ARM = comps(body, lambda p: abs(p[:, 0]).max() > .5)
+ok = lambda L, n: len(L) == n or (_ for _ in ()).throw(SystemExit(f'{L} != {n}')); [ok(*x) for x in [(VEST, 1), (SKIRT, 1), (SLEEVE, 2), (RIB, 3), (TIE, 3), (COLLAR, 1), (SOCK, 2), (LEG, 2), (ARM, 2), (SHORT, 1)]]
 
 # ---------------------------------------------------------------- 새 메시
-R = {'sleeve': (.497, .622, .700, .708), 'scarf': (.10, .492, .30, .528), 'boot': (.03, .335, .31, .415), 'tights': (.06, .445, .10, .47), 'robe': (.14, .445, .24, .47), 'lining': (.28, .445, .30, .47)}          # 텍스처에서 겨울옷이 안 쓰는 자리
+R = {'sleeve': (.497, .622, .700, .708), 'scarf': (.10, .492, .30, .528), 'boot': (.03, .335, .31, .415), 'tights': (.06, .445, .07, .47), 'trim': (.10, .445, .11, .47), 'robe': (.14, .445, .15, .47), 'pants': (.18, .445, .24, .47), 'lining': (.28, .445, .30, .47)}          # 텍스처에서 겨울옷이 안 쓰는 자리
 parts = {}; out = dict(P=[], N=[], U=[], W=[], F=[]); base = 0
 def add(P, F, U, W, rect, N=None):
     global base
@@ -114,13 +114,24 @@ for s in (1, -1):          # 나팔 소매
     T, F, U, w, N_ = shellmesh(P, cc_, ws); q = T[F][:, :, 0].min(1) * 1. if s > 0 else -T[F][:, :, 0].max(1); add(T - N_ * .0022, F[q > .33][:, ::-1], np.full((len(T), 2), .5), w, 'lining', -N_)
     m_ = P[-5:]; T2, F2, _ = grid(m_); fn = np.cross(T2[F2[:, 1]] - T2[F2[:, 0]], T2[F2[:, 2]] - T2[F2[:, 0]]); o = cc_(T2); F2 = F2 if (fn * o[F2[:, 0]]).sum() > 0 else F2[:, ::-1]; n2 = N_[-5 * C:]; add(T2 + n2 * .0018, F2, np.full((len(T2), 2), .5), w[-5 * C:], 'lining', n2)
 
+for s in (1, -1):          # 긴 바지: 다리 하나마다 허리까지 올라가는 관.  가운데(x=0)에서 두 짝이 맞붙는다
+    lv, hv = vert(body, LEG), vert(cloth, SHORT); BP, BW = np.r_[body['P'][lv], cloth['P'][hv]], np.r_[body['W'][lv], cloth['W'][hv]]; bv = BP[:, 0] * s > -.002; mir = np.array([s, 1, 1]); L = BP[bv] * mir; ay = np.r_[.15, .22, .30, .40, .50, .58, .645]; lq = body['P'][vert(body, LEG)]; lq = lq[lq[:, 0] * s > 0] * mir
+    lc = np.array([[(q.min() + q.max()) / 2 for q in lq[abs(lq[:, 1] - y) < .02][:, [0, 2]].T] for y in ay]); ay = np.r_[ay, .74, .87]; lc = np.r_[lc, [[.066, -.008], [.062, -.008]]]; cl = lambda y: np.c_[np.interp(y, ay, lc[:, 0]), np.interp(y, ay, lc[:, 1])]
+    y = np.r_[.078, .074, .078, np.linspace(.086, .872, 84)]; r = profile(L, np.clip(y, .15, .85), cl, 1, .008); r[y < .15] = np.maximum(r[y < .15], r[(y >= .15)][0].mean()); r = r + np.interp(y, [.07, .15, .30, .50, .68, .80, .845, .87], [.022, .020, .017, .014, .011, .0065, .0045, .002])[:, None]; r[0] -= .010; r[1] -= .003
+    r += (.0022 * np.sin(y * 62 + 1.4 * np.sin(y * 23))[:, None] * (1 + .6 * np.cos(th * 2 + s))[None] * np.clip((.70 - y) / .1, 0, 1)[:, None] * (y > .10)[:, None]); c = cl(y)
+    P = np.stack([np.maximum(c[:, :1] + r * np.cos(th), -.0006 - np.clip((.64 - y) / .02, 0, 1)[:, None]), np.repeat(y[:, None], C, 1), c[:, 1:] + r * np.sin(th)], -1); T, F, U = grid(P * mir, s < 0); U[:, 1] = np.repeat(np.clip((y - .074) / .798, 0, 1), C)
+    add(T, F, U, near(T, (BP[bv], BW[bv]), 14), 'pants')
+fv = vest[0][(abs(vest[0][:, 0]) < .02) & (vest[0][:, 2] > 0)]
+for by in (1.065, 1.010, .955, .900):          # 잠옷 단추
+    z = fv[abs(fv[:, 1] - by) < .012][:, 2].max(); p = np.linspace(0, np.pi / 2, 5)[:, None]; q = np.linspace(0, 2 * np.pi, 13)[None]; P = np.stack([.0085 * np.sin(p) * np.cos(q), .0085 * np.sin(p) * np.sin(q), .0050 * np.cos(p) + 0 * q], -1) + [0, by, z]; T, F, U = grid(P); fn = np.cross(T[F[:, 1]] - T[F[:, 0]], T[F[:, 2]] - T[F[:, 0]]); F = F if fn[:, 2].sum() > 0 else F[:, ::-1]; add(T, F, U, near(T, vest, 24), 'trim')
+
 P, N, U, W, F = [np.concatenate(out[k]) for k in 'PNUWF']; J = list(cloth['J']); pos = {n: i for i, n in enumerate(J)}
 top = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, top, 1); w4 /= w4.sum(1, keepdims=True); j4 = np.vectorize(lambda n: pos.get(n, 0))(top); assert all(n in pos for n in np.unique(top[w4 > 0])); tan = np.cross(N, [0, 1, 0.01]); tan /= np.linalg.norm(tan, axis=1, keepdims=True) + 1e-9
 for s in (0, 1): pass
 e = lambda x, t: base64.b64encode(np.ascontiguousarray(x).astype(t).tobytes()).decode(); keep = lambda M, f: e(M['F'][f], '<u4'); isin = lambda M, L: np.isin(M['c'], L); far = abs(body['P'][body['F']][:, :, 0]).min(1) > .515
 json.dump(dict(position=e(P, '<f4'), normal=e(N, '<f4'), uv=e(U, '<f4'), tangent=e(np.c_[tan, np.ones(len(P))], '<f4'), skinIndex=e(j4, '<u2'), skinWeight=e(w4, '<f4'),
     extra={k: e(np.concatenate(v), '<u4') for k, v in parts.items()},
-    Cloth=dict(shirt=keep(cloth, isin(cloth, SLEEVE)), tie=keep(cloth, isin(cloth, TIE)), collar=keep(cloth, isin(cloth, COLLAR)), base=keep(cloth, ~isin(cloth, SLEEVE + TIE + COLLAR))),
+    Cloth=dict(shirt=keep(cloth, isin(cloth, SLEEVE)), tie=keep(cloth, isin(cloth, TIE)), collar=keep(cloth, isin(cloth, COLLAR)), skirt=keep(cloth, isin(cloth, SKIRT)), base=keep(cloth, ~isin(cloth, SLEEVE + TIE + COLLAR + SKIRT))),
     ClothShoes=dict(sock=keep(shoes, isin(shoes, SOCK)), base=keep(shoes, ~isin(shoes, SOCK))),
     Body=dict(leg=keep(body, isin(body, LEG)), arm=keep(body, isin(body, ARM) & ~far), base=keep(body, ~isin(body, LEG + ARM) | isin(body, ARM) & far))), open('viewer/wear.json', 'w'))
 
@@ -129,10 +140,10 @@ im = cv2.imread('viewer/tex/T_Cloth_BaseColor.jpg')[:, :, ::-1].astype(np.float3
 def mask(M, L, d=9): k = np.zeros((H, H), np.uint8); [cv2.fillConvexPoly(k, t, 1) for t in np.round(M['U'][M['F'][np.isin(M['c'], L)]] * H).astype(np.int32)]; return cv2.dilate(k, np.ones((d, d), np.uint8)).astype(bool)
 yy, xx = np.mgrid[:H, :H]
 def put(n, k, s, t=0.): ident[k] = n; shade[k] = np.broadcast_to(s, (H, H))[k]; mix[k] = np.broadcast_to(t, (H, H))[k]
-put(1, mask(cloth, VEST + RIB), np.clip(lum / .62, .55, 1.04), np.clip((lum - .78) / .1, 0, 1)); put(3, mask(cloth, SKIRT), 1., np.clip((lum - .07) / .42, 0, 1)); put(4, mask(shoes, [i for i in np.unique(shoes['c']) if i not in SOCK]), .42 + 2.6 * lum); put(9, mask(shoes, SOCK), .8 + .2 * lum)
+put(1, mask(cloth, VEST + RIB), np.clip(lum / .62, .55, 1.04), np.clip((lum - .78) / .1, 0, 1)); put(3, mask(cloth, SKIRT), 1., np.clip((lum - .07) / .42, 0, 1)); hem = np.isin(cloth['c'], SKIRT) & (cloth['P'][cloth['F']][:, :, 1].max(1) < .603); k = np.zeros((H, H), np.uint8); [cv2.fillConvexPoly(k, t, 1) for t in np.round(cloth['U'][cloth['F'][hem]] * H).astype(np.int32)]; ident[k.astype(bool)] = 12; put(11, mask(cloth, COLLAR), np.clip(lum / .60, .6, 1.1)); put(4, mask(shoes, [i for i in np.unique(shoes['c']) if i not in SOCK]), .42 + 2.6 * lum); put(9, mask(shoes, SOCK), .8 + .2 * lum)
 used = mask(cloth, list(np.unique(cloth['c'])), 3) | mask(shoes, list(np.unique(shoes['c'])), 3); shirt = mask(cloth, SLEEVE, 3)
 def rect(n):
     r = R[n]; p = .012; x0, y0, x1, y1 = [int(v * H) for v in (r[0] - p, r[1] - p, r[2] + p, r[3] + p)]; q = np.zeros((H, H), bool); q[y0:y1, x0:x1] = True; hit = (q & (used & ~shirt if n == 'sleeve' else used)).sum(); print(n, 'overlap', hit); return q, (xx / H - r[0]) / (r[2] - r[0]), (yy / H - r[1]) / (r[3] - r[1])
 k, u, v = rect('sleeve'); put(2, k, np.where((v > .938) & (np.sin(u * 2 * np.pi * 34) < -.1), .82, .97 + .03 * np.sin(u * 2 * np.pi * 40)), (abs(v - .76) < .012) | (abs(v - .82) < .012))
-k, u, v = rect('scarf'); put(7, k, 1 - .07 * (np.sin(u * 2 * np.pi * 14) < -.35), (v * 6 % 1) > .5); k, u, v = rect('boot'); put(5, k, np.where(v > .90, 1.25, 1 - .12 * (abs(v - .88) < .012))); k, u, v = rect('tights'); put(6, k, 1.); k, u, v = rect('robe'); put(8, k, 1.); k, u, v = rect('lining'); put(10, k, 1.)
+k, u, v = rect('scarf'); put(7, k, 1 - .07 * (np.sin(u * 2 * np.pi * 14) < -.35), (v * 6 % 1) > .5); k, u, v = rect('boot'); put(5, k, np.where(v > .90, 1.25, 1 - .12 * (abs(v - .88) < .012))); k, u, v = rect('tights'); put(6, k, 1.); k, u, v = rect('robe'); put(8, k, 1.); k, u, v = rect('lining'); put(10, k, 1.); k, u, v = rect('trim'); put(13, k, 1.); k, u, v = rect('pants'); put(14, k, 1., abs(v - .045) < .010)
 cv2.imwrite('viewer/tex/T_Wear_Id.png', ident, [cv2.IMWRITE_PNG_COMPRESSION, 9]); cv2.imwrite('viewer/tex/T_Wear_Map.jpg', np.dstack([np.zeros((H, H)), mix * 255, np.clip(shade / 1.6, 0, 1) * 255]).round().astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92]); print('verts', len(P), 'tris', len(F))

@@ -10,21 +10,27 @@ canvas:active{cursor:grabbing}
 .ready #load{display:none}
 #z{display:none;position:absolute;left:56%;bottom:var(--zy);font:700 20px "Malgun Gothic",sans-serif;color:#fff;text-shadow:0 0 3px #23305c,0 0 3px #23305c,0 0 5px #23305c;pointer-events:none}
 .zz #z{display:block}
-#fit{position:absolute;left:50%;bottom:calc(var(--zy) + 3.2vh);transform:translate(-50%,8px) scale(.92);transform-origin:50% 100%;opacity:0;visibility:hidden;transition:transform .18s,opacity .18s,visibility .18s;display:flex;gap:1.4vh;padding:1.4vh;border-radius:2.6vh;background:#fffffff2;box-shadow:0 2px 12px #0005;font:600 max(10px,2.5vh)/1.2 "Malgun Gothic",sans-serif}
+#fit{position:absolute;left:50%;bottom:calc(var(--zy) + 3.2vh);transform:translate(-50%,8px) scale(.92);transform-origin:50% 100%;opacity:0;visibility:hidden;transition:transform .18s,opacity .18s,visibility .18s;display:flex;gap:.9vh;padding:1.2vh;border-radius:2.6vh;background:#fffffff2;box-shadow:0 2px 12px #0005;font:600 max(9px,2.15vh)/1.2 "Malgun Gothic",sans-serif}
 #fit.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 #fit::after{content:"";position:absolute;left:50%;bottom:-1.1vh;width:2.4vh;height:2.4vh;margin-left:-1.2vh;background:inherit;transform:rotate(45deg);border-radius:3px;z-index:-1}
-#fit button{all:unset;box-sizing:border-box;cursor:pointer;width:13.4vh;padding:.4vh 0 .8vh;border-radius:1.8vh;border:2px solid transparent;text-align:center;color:#2a2e54;background:#eef0f7;white-space:nowrap}
+#fit button{all:unset;box-sizing:border-box;cursor:pointer;width:10.4vh;padding:.4vh 0 .8vh;border-radius:1.8vh;border:2px solid transparent;text-align:center;color:#2a2e54;background:#eef0f7;white-space:nowrap}
 #fit button:hover{background:#dfe4f5}#fit button[aria-pressed=true]{border-color:#e2574c;background:#fff}#fit button:focus-visible{outline:2px solid #2a2e54}
 #fit svg{display:block;height:11.6vh;width:8vh;margin:0 auto .2vh;pointer-events:none}
 #fit img{display:block;height:11.6vh;margin:0 auto .2vh;pointer-events:none}
-#pop{position:absolute;inset:0;pointer-events:none}#pop i{position:absolute;font-style:normal;font-size:4.5vh;color:#ffd75e;text-shadow:0 0 4px #b36b00;animation:pop .8s ease-out forwards}
+#say{position:absolute;left:50%;bottom:calc(var(--zy) + 3vh);transform:translate(-50%,6px) scale(.9);transform-origin:50% 100%;max-width:62vh;width:max-content;box-sizing:border-box;padding:1.5vh 2.4vh;border-radius:2.6vh;background:#fffffff2;color:#2a2e54;box-shadow:0 2px 10px #0005;font:600 max(12px,3.3vh)/1.35 "Malgun Gothic",sans-serif;text-align:center;white-space:pre-line;word-break:keep-all;opacity:0;visibility:hidden;transition:transform .18s,opacity .18s,visibility .18s;pointer-events:none}
+#say.on{transform:translate(-50%,0);opacity:1;visibility:visible}
+#say::after{content:"";position:absolute;left:50%;bottom:-.9vh;width:2vh;height:2vh;margin-left:-1vh;background:inherit;transform:rotate(45deg);border-radius:2px;z-index:-1}
+#clock{position:absolute;left:50%;bottom:calc(var(--zy) + 2vh);transform:translateX(-50%);padding:.7vh 1.8vh;border-radius:9vh;background:#2a2e54e6;color:#fff;font:700 max(11px,3vh)/1.2 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}#clock.on{opacity:1}#clock.rest{background:#2f7a55e6}
+#snow{display:none;position:absolute;inset:0;pointer-events:none;overflow:hidden;-webkit-mask:radial-gradient(ellipse 50% 52% at 50% 52%,#000 55%,transparent)}.snow #snow{display:block}#snow i{position:absolute;top:-3%;border-radius:50%;background:#fff;box-shadow:0 0 .5vh #9db4d8;animation:snow linear infinite}
+@keyframes snow{to{transform:translate(var(--dx),106vh)}}
+#pop{position:absolute;inset:0;pointer-events:none}#pop b{position:absolute;transform:translate(-50%,-100%);padding:.7vh 1.6vh;border-radius:2vh;background:#fffffff2;color:#2a2e54;box-shadow:0 1px 6px #0005;font:700 max(11px,2.8vh)/1.2 "Malgun Gothic",sans-serif;white-space:nowrap}#pop i{position:absolute;font-style:normal;font-size:4.5vh;color:#ffd75e;text-shadow:0 0 4px #b36b00;animation:pop .8s ease-out forwards}
 @keyframes pop{0%{transform:scale(.2);opacity:0}30%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
 #z i{position:absolute;font-style:normal;opacity:0;animation:z 3.6s linear infinite}#z i:nth-child(2){animation-delay:1.2s}#z i:nth-child(3){animation-delay:2.4s}
 @keyframes z{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:1}75%{opacity:.9}100%{transform:translate(26px,-46px) scale(1.25);opacity:0}}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="load"><span id="msg"></span><div id="bar"><i></i></div></div>
-<div id="fit" role="group" aria-label="옷 고르기"></div><div id="pop"></div>
+<div id="fit" role="group" aria-label="옷 고르기"></div><div id="snow"></div><div id="clock" role="timer"></div><div id="say" role="status"></div><div id="pop"></div>
 <div id="z"><i>z</i><i>z</i><i>z</i></div>
 <div class="ui"><p id="facts"></p><button id="fold"></button><div id="panel"></div></div>
 <script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/addons/","@pixiv/three-vrm":"./lib/three-vrm/three-vrm.module.js"}}</script>

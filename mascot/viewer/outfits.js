@@ -1,8 +1,9 @@
 // 옷 입히기. 부위별 면 목록(wear.json)에서 보일 것만 고르고, 텍스처는 부위 번호(T_Wear_Id)와 명암·무늬(T_Wear_Map)로 그 자리에서 다시 칠한다 (make_wear.py가 만든 재료)
 import { api } from './app.js';
-import { KNIT, SKIRT, TIGHTS, LEATHER, SCARF, STRIPE, LINING, FRAME, BASE, clean } from './wear-data.js';
+import { KNIT, SKIRT, TIGHTS, LEATHER, SCARF, STRIPE, LINING, FRAME, PANTS,  SLIP, BASE, clean } from './wear-data.js';
 import { glasses } from './glasses.js';
 import { hat } from './hat.js';
+import { slippers } from './slippers.js';
 const { THREE } = api, bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, ints = s => new Uint32Array(bytes(s)); export let look = { ...BASE };
 export const start = l => { look = clean(l); };
 let W, tex, ctx, orig, ids, map, geo = {}, extra = [], sleeve = [], painted = '';
@@ -22,15 +23,15 @@ export async function prepare() {
 function index(name, parts) { const L = parts.map(p => W[name][p]), a = new Uint32Array(L.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of L) { a.set(x, i); i += x.length; } geo[name].setIndex(new THREE.BufferAttribute(a, 1)); return a.length; }
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function paint(l) {
-  const knit = KNIT[l.topC], sweater = l.top === 'sweater', gray = ['', '#a5a5aa', '#f4f2ee'], K = sweater && !knit[1] ? gray : knit, L = LEATHER[l.shoesC], C = []; const put = (n, c, stripe = true) => { if (c[1]) C[n] = [...rgb(c[1]), ...rgb(stripe && c[2] || c[1])]; };
-  put(1, K, !sweater); if (sweater) put(2, K); put(3, SKIRT[l.skirt]); put(4, L); put(5, L[1] ? L : ['', L[2]]); put(6, TIGHTS[l.tightsC]); put(7, l.scarf === 'stripe' ? STRIPE[l.stripeC] : SCARF[l.scarfC]); put(8, ['', '#2a2830']); put(10, LINING[l.outerC]); if (l.legs === 'tights') put(9, TIGHTS[l.tightsC]);
+  const knit = KNIT[l.topC], sweater = l.top !== 'vest', gray = ['', '#a5a5aa', '#f4f2ee'], K = sweater && !knit[1] ? gray : knit, L = LEATHER[l.shoesC], C = []; const put = (n, c, stripe = true) => { if (c[1]) C[n] = [...rgb(c[1]), ...rgb(stripe && c[2] || c[1])]; };
+  put(1, K, !sweater); if (sweater) put(2, K); put(3, SKIRT[l.skirt]); { const c = SKIRT[l.skirt]; put(12, c[3] ? ['', c[3]] : c); } put(14, PANTS[l.pantsC]); if (l.top === 'pajama') { put(11, ['', K[2]]); put(13, ['', K[2]]); } put(4, L); put(5, L[1] ? L : ['', L[2]]); put(6, TIGHTS[l.tightsC]); put(7, l.scarf === 'stripe' ? STRIPE[l.stripeC] : SCARF[l.scarfC]); put(8, ['', '#2a2830']); put(10, LINING[l.outerC]); if (l.legs === 'tights') put(9, TIGHTS[l.tightsC]);
   const key = JSON.stringify(C); if (key === painted) return; painted = key; const S = ctx.canvas.width, out = ctx.createImageData(S, S), d = out.data; d.set(orig);
   for (let i = 0, p = 0; i < ids.length; i++, p += 4) { const c = C[ids[i]]; if (!c) continue; const s = map[p] * 1.6 / 255, t = map[p + 1] / 255; d[p] = c[0] * s * (1 - t) + c[3] * t; d[p + 1] = c[1] * s * (1 - t) + c[4] * t; d[p + 2] = c[2] * s * (1 - t) + c[5] * t; }
   ctx.putImageData(out, 0, 0); tex.needsUpdate = true;
 }
 export function wear(l) {
-  look = clean(l); if (!W) return; const sw = look.top === 'sweater', scarf = look.scarf !== 'none', robe = look.outer === 'robe', tights = look.legs === 'tights', boots = look.shoes === 'boots';
-  index('Cloth', ['base', ...(sw || robe ? [] : ['shirt']), ...(scarf ? [] : ['collar', 'tie'])]); index('ClothShoes', ['base', ...(boots ? [] : ['sock'])]); index('Body', ['base', ...(sw ? [] : ['arm']), ...(tights ? [] : ['leg'])]);
-  const n = index('extra', [...(sw ? ['sleeve'] : []), ...(boots ? ['boot'] : []), ...(tights ? ['tights'] : []), ...(scarf ? ['scarf'] : []), ...(robe ? ['robe', 'lining'] : [])]); for (const o of extra) o.visible = n > 0; for (const o of sleeve) o.visible = !sw;
-  paint(look); glasses(look.glasses, FRAME[look.frame][1]); hat(look.hat, LINING[look.outerC][1]); if (api.state.hair !== look.hair) api.hair(look.hair);
+  look = clean(l); if (!W) return; const pj = look.top === 'pajama', pants = look.bottom === 'pants', slip = look.shoes === 'slipper', sw = look.top !== 'vest', scarf = look.scarf !== 'none', robe = look.outer === 'robe', tights = look.legs === 'tights', boots = look.shoes === 'boots';
+  index('Cloth', ['base', ...(sw || robe ? [] : ['shirt']), ...(scarf ? [] : pj ? ['collar'] : ['collar', 'tie']), ...(pants ? [] : ['skirt'])]); index('ClothShoes', [...(slip ? [] : ['base']), ...(boots ? [] : ['sock'])]); index('Body', ['base', ...(sw ? [] : ['arm']), ...(tights || pants ? [] : ['leg'])]);
+  const n = index('extra', [...(sw ? ['sleeve'] : []), ...(boots ? ['boot'] : []), ...(tights && !pants ? ['tights'] : []), ...(pants ? ['pants'] : []), ...(pj ? ['trim'] : []), ...(scarf ? ['scarf'] : []), ...(robe ? ['robe', 'lining'] : [])]); for (const o of extra) o.visible = n > 0; for (const o of sleeve) o.visible = !sw;
+  paint(look); glasses(look.glasses, FRAME[look.frame][1]); hat(look.hat, look.hat === 'night' ? KNIT[look.topC][1] || '#a5a5aa' : LINING[look.outerC][1]); slippers(slip, SLIP[look.slipC][1]); if (api.state.hair !== look.hair) api.hair(look.hair);
 }

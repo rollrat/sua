@@ -7,9 +7,10 @@ html{height:100%}
 body{min-height:100%;background:#f3f3f6;color:var(--ink);font:500 13px/1.35 "Malgun Gothic",sans-serif;user-select:none;padding:14px 16px 16px}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:3px solid #5b78e0;outline-offset:2px}
-#sets{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+#sets{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:12px}
 #sets button{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 4px 8px;font-weight:700}
-#sets img,#sets svg{display:block;height:92px;margin:0 auto 2px}#sets svg{width:44px}
+#sets button{font-size:11.5px;padding:5px 0 6px;white-space:nowrap}#sets img,#sets svg{display:block;height:84px;margin:0 auto 2px}#sets svg{width:38px}
+#mine{display:flex;gap:6px;overflow-x:auto;padding:8px 0 10px;border-top:1px solid var(--line)}#mine>div{position:relative;flex:0 0 62px;background:var(--card);border:2px solid var(--line);border-radius:12px;text-align:center}#mine>div.now{border-color:var(--hot)}#mine .w{display:block;width:100%;padding:4px 0 0}#mine img{display:block;height:76px;margin:0 auto}#mine input{width:54px;border:0;background:none;font:inherit;font-size:11px;color:inherit;text-align:center;padding:1px 0 4px}#mine .x{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:#e6e8f2;font-size:12px;line-height:18px;opacity:0}#mine>div:hover .x,#mine .x:focus-visible{opacity:1}#mine .add{flex:0 0 62px;border:2px dashed #b5b9cf;border-radius:12px;color:var(--soft);font-size:11.5px;min-height:106px}#mine .add::before{content:"+";display:block;font-size:26px;line-height:28px}
 button[aria-pressed=true]{border-color:var(--hot)!important}
 #sets button:hover,.k button:hover{border-color:#a9b0d6}
 .row{display:grid;grid-template-columns:52px 1fr;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
@@ -21,5 +22,5 @@ h2{font-size:13px;font-weight:700}
 .c button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #b9bdd2;position:relative}
 .c button[aria-pressed=true]{border-color:#fff!important;box-shadow:0 0 0 2.5px var(--hot)}
 </style></head><body>
-<div id="sets" role="group" aria-label="세트"></div><main id="rows"></main>
+<div id="sets" role="group" aria-label="세트"></div><div id="mine" role="group" aria-label="내 코디"></div><main id="rows"></main>
 <script type="module" src="wardrobe.js"></script></body></html>
