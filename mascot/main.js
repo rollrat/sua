@@ -11,6 +11,7 @@ const DO = { '놀기': [['기타 치기', 'guitar'], ['폰 보기', 'phone'], ['
 const FACES = [['기본', ''], ['미소', 'smile'], ['활짝', 'laugh'], ['부끄러움', 'shy'], ['우쭐', 'smug'], ['삐짐', 'pout'], ['시큰둥', 'deadpan'], ['놀람', 'surprised'], ['윙크', 'winkLeft']];
 const file = () => path.join(app.getPath('userData'), 'mascot.json');
 const cfg = { size: 480, look: null, auto: true, gravity: true, top: true, hear: true, night: true, day: null, slept: '', talk: true, cat: 'cheese', x: null, y: null };
+let home = null, back = 0, dropped = false;                                  // home: 사용자가 직접 앉혀 둔 창과 자리.  가려지거나 최소화되면 내려왔다가 다시 보이면 돌아간다
 let win, tray, ward = null, x = 0, y = 0, vy = 0, walk = 0, press = null, held = false, shown = '', last = 0, perch = null, hop = null, flight = null, self = 0, falling = false, catching = false, idle = 0, low = false; const seen = {};
 const mineFile = () => path.join(app.getPath('userData'), 'mine.json'); let mine = [], naming = null;
 const saveMine = () => { try { fs.writeFileSync(mineFile(), JSON.stringify(mine)); } catch (e) { console.error(e); } if (ward) ward.webContents.send('mine', mine); };
@@ -21,16 +22,23 @@ const area = () => screen.getDisplayNearestPoint({ x: Math.round(x), y: Math.rou
 
 const px = m => m * cfg.size / VIEW.h, fits = (r, a) => !r.zoomed && !r.tool && r.width > px(.6) && r.y - px(.8) > a.y && r.y < a.y + a.height - px(.25);
 const spot = p => { const r = w32.rect(p.h); if (!r || !fits(r, screen.getDisplayMatching(r).workArea)) return null; return { x: r.x + Math.max(px(.25), Math.min(r.width - px(.25), p.off)), y: r.y + px(SEAT), l: p.off, r: r.width - p.off }; };
-function sit(r) { perch = { h: r.h, off: x - r.x }; vy = 0; falling = catching = false; }
+function sit(r) { perch = { h: r.h, off: x - r.x }; if (dropped) home = { ...perch }; dropped = false; vy = 0; falling = catching = false; }
 function caught(from) {                                    // 떨어지는 동안 앉은 면이 창 윗변을 지나면 거기 앉는다
   if (!w32) return false; const L = w32.list(), s0 = from - px(SEAT), s1 = y - px(SEAT); const r = L.find(r => r.y >= s0 - 1 && r.y <= s1 + 1 && x > r.x + px(.2) && x < r.x + r.width - px(.2) && fits(r, area()) && w32.topAt(L, x, r.y + 4) === r); if (!r) return false; y = r.y + px(SEAT); sit(r); return true;
 }
+function place() {                                         // 끌어다 놓은 자리가 창 윗변 근처면 그 창에 앉힌다 (조금 빗나가도 된다)
+  if (!w32) return false; const L = w32.list(), s = y - px(SEAT), a = area();
+  for (const r of L) { const at = Math.max(r.x + px(.25), Math.min(r.x + r.width - px(.25), x)); if (Math.abs(at - x) > px(.5) || s < r.y - px(.15) || s > r.y + px(.35) || !fits(r, a) || w32.topAt(L, at, r.y + 4) !== r) continue; home = { h: r.h, off: at - r.x }; hop = { x, y, t: 0, h: r.h, off: home.off }; catching = falling = false; vy = 0; return true; } return false;
+}
+function comeBack() {                                      // 앉혀 둔 창이 다시 보이면 돌아간다
+  if (!w32.alive(home.h)) { home = null; return; } const p = spot(home); back = p && w32.topAt(w32.list(), p.x, p.y - px(SEAT) + 4)?.h === home.h ? back + 1 : 0; if (back >= 2) { back = 0; hop = { x, y, t: 0, h: home.h, off: home.off }; }
+}
 function climb() {
-  if (!w32 || held || hop || falling || flight) return false; const L = w32.list(), a = area();
-  for (const r of L) { if ((perch && r.h === perch.h) || !fits(r, a)) continue; let best = null; const tight = at => Math.max(at - r.x, r.x + r.width - at) < px(.8) ? 1e5 : 0; for (let i = 0; i <= 12; i++) { const at = r.x + px(.3) + (r.width - px(.6)) * i / 12; if (at > a.x + px(.3) && at < a.x + a.width - px(.3) && w32.topAt(L, at, r.y + 4) === r && (best === null || Math.abs(at - x) + tight(at) < Math.abs(best - x) + tight(best))) best = at; } if (best === null) continue; hop = { x, y, t: 0, h: r.h, off: best - r.x }; perch = null; return true; }
+  if (!w32 || held || hop || falling || flight || home && !perch) return false; const L = w32.list(), a = area();
+  for (const r of L) { if ((perch && r.h === perch.h) || !fits(r, a)) continue; let best = null; const tight = at => Math.max(at - r.x, r.x + r.width - at) < px(.8) ? 1e5 : 0; for (let i = 0; i <= 12; i++) { const at = r.x + px(.3) + (r.width - px(.6)) * i / 12; if (at > a.x + px(.3) && at < a.x + a.width - px(.3) && w32.topAt(L, at, r.y + 4) === r && (best === null || Math.abs(at - x) + tight(at) < Math.abs(best - x) + tight(best))) best = at; } if (best === null) continue; hop = { x, y, t: 0, h: r.h, off: best - r.x }; perch = home = null; return true; }
   return false;
 }
-function down() { if (!perch) return; const a = area(); perch = null; hop = { x, y, t: 0, to: { x: Math.max(a.x + px(.3), Math.min(a.x + a.width - px(.3), x + (Math.random() < .5 ? -1 : 1) * px(.35))), y: a.y + a.height } }; }
+function down() { home = null; if (!perch) return; const a = area(); perch = null; hop = { x, y, t: 0, to: { x: Math.max(a.x + px(.3), Math.min(a.x + a.width - px(.3), x + (Math.random() < .5 ? -1 : 1) * px(.35))), y: a.y + a.height } }; }
 
 function fly(sec) { if (held || hop || flight) return; const v = Math.random() < .5 ? -1 : 1; perch = null; falling = catching = false; vy = 0; flight = { t: 0, sec, x, y, vx: 0, vy: 0, dir: v, to: null }; }
 function soar(dt, a, lo, hi, ground) {                     // 빗자루: 갈 곳을 하나씩 정해 부드럽게 휘어 가고, 시간이 다 되면 바닥에 내려앉는다
@@ -45,7 +53,7 @@ const boot = () => ({ path: process.execPath, args: app.isPackaged ? [] : [app.g
 function tick() {                                          // 창 위치: 들고 있으면 커서를 따라가고, 놓으면 떨어져서 다른 창이나 작업 표시줄 위에 내려앉는다
   if (!win || win.isDestroyed()) return;
   const now = performance.now(), dt = Math.min(.05, (now - last) / 1000), c = screen.getCursorScreenPoint(), every = (k, ms) => now - (seen[k] || 0) >= ms && (seen[k] = now, true); last = now; if (every('idle', 500)) { idle = powerMonitor.getSystemIdleTime(); low = powerMonitor.isOnBatteryPower(); }
-  if (press && !held && Math.hypot(c.x - press.x, c.y - press.y) > 5) { held = true; perch = hop = flight = null; }
+  if (press && !held && Math.hypot(c.x - press.x, c.y - press.y) > 5) { held = true; perch = hop = flight = home = null; }
   const a = area(), m = cfg.size * .12, lo = a.x + m, hi = a.x + a.width - m, ground = a.y + a.height; let edge = 0, air = false, room = null;
   if (held) { x = c.x - press.dx; y = c.y - press.dy; vy = 0; }
   else if (flight) soar(dt, a, lo, hi, ground);
@@ -56,15 +64,16 @@ function tick() {                                          // 창 위치: 들고
     const p = spot(perch), hid = p && every('list', 200) && w32.topAt(w32.list(), p.x, p.y - px(SEAT) + 4)?.h !== perch.h; if (p && !hid) { x = p.x; y = p.y; room = [Math.min(p.l, x - a.x) / px(1), Math.min(p.r, a.x + a.width - x) / px(1)]; } else { perch = null; falling = air = true; }          // 창이 닫히거나, 최소화되거나, 가려지면 떨어진다
   } else {
     if (y > ground) y = ground; const was = y; if (catching && caught(y - 25)) air = false;
-    else if ((cfg.gravity || falling) && y < ground - .5) { vy += 2600 * dt; y = Math.min(ground, y + vy * dt); air = y < ground - .5; if (catching && caught(was)) air = false; } else { vy = 0; falling = catching = false; }
+    else if ((cfg.gravity || falling) && y < ground - .5) { vy += 2600 * dt; y = Math.min(ground, y + vy * dt); air = y < ground - .5; if (catching && caught(was)) air = false; } else { vy = 0; falling = catching = dropped = false; }
+    if (home && !press && !air && !perch && !falling && every('home', 250)) comeBack();
     if (!press && !air && !perch) x += walk * px(1) * dt;
     if (!perch) x = Math.max(lo, Math.min(hi, x)); edge = x <= lo + 1 ? -1 : x >= hi - 1 ? 1 : 0;
   }
   const on = perch || hop?.h && hop.t > .5 && hop; const up = cfg.top || !!on; if (win.isAlwaysOnTop() !== up) win.setAlwaysOnTop(up); if (on && every('above', 30) && w32.above(on.h, self)) win.moveTop();          // 다리가 늘 그 창 앞으로 내려오게
   const b = box(), k = JSON.stringify(b); if (k !== shown) { shown = k; win.setBounds(b); }
-  send('state', { cx: c.x - b.x, cy: c.y - b.y, held, air, edge, auto: cfg.auto, pressed: !!press, perch: !!perch, idle, low, fly: flight ? flight.dir : 0, dress: !!ward, talk: cfg.talk, cat: cfg.cat, room: room || [(x - a.x) / px(1), (a.x + a.width - x) / px(1)] });
+  send('state', { cx: c.x - b.x, cy: c.y - b.y, held, air, edge, auto: cfg.auto, pressed: !!press, perch: !!perch, pin: !!perch && home?.h === perch.h, idle, low, fly: flight ? flight.dir : 0, dress: !!ward, talk: cfg.talk, cat: cfg.cat, room: room || [(x - a.x) / px(1), (a.x + a.width - x) / px(1)] });
 }
-function release() { if (!press) return; const was = held; press = null; held = false; if (was) { catching = true; save(); } else send('poke'); }
+function release() { if (!press) return; const was = held; press = null; held = false; if (was) { if (!place()) catching = dropped = true; save(); } else send('poke'); }
 function wardrobe() {                                      // 옷장 창: 캐릭터 옆, 자리가 있는 쪽에 연다
   if (ward) return ward.show(); const a = area(), b = box(), w = 512, h = Math.min(1060, a.height - 60), left = b.x - w + Math.round(b.width * .2);
   ward = new BrowserWindow({ width: w, height: h, x: left > a.x ? left : Math.min(a.x + a.width - w, b.x + Math.round(b.width * .8)), y: Math.max(a.y + 10, a.y + a.height - h - 20), title: '수아 옷장', icon: path.join(__dirname, 'icon.png'), resizable: true, minWidth: 380, minHeight: 420, maximizable: false, fullscreenable: false, backgroundColor: '#f4f4f2', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
@@ -75,6 +84,7 @@ function menu() {
   const check = (label, k) => ({ label, type: 'checkbox', checked: cfg[k], click: i => set(k, i.checked) });
   return Menu.buildFromTemplate([
     ...Object.entries(DO).map(([label, L]) => ({ label, submenu: L.map(([label, pose]) => ({ label, click: () => send('do', { pose }) })) })),
+    ...(home ? [{ label: '창에서 내려오기', click: down }] : []),
     { label: '공부 타이머', submenu: [...[25, 50].map(n => ({ label: `${n}분 집중, 5분 휴식`, click: () => send('do', { timer: n }) })), { type: 'separator' }, { label: '그만하기', click: () => send('do', { timer: 0 }) }] },
     { label: '표정', submenu: FACES.map(([label, expr]) => ({ label, click: () => send('do', { expr }) })) }, { type: 'separator' },
     { label: '옷장 열기', click: wardrobe }, { label: '옷 세트', submenu: [['교복', 'uniform'], ['겨울 사복', 'winter'], ['도서부', 'library'], ['마법학교', 'magic'], ['잠옷', 'pajama'], ['산타', 'santa'], ['랜덤', 'random']].map(([label, v]) => ({ label, click: () => send('do', { preset: v }) })) },
@@ -98,7 +108,7 @@ app.whenReady().then(() => {
   win.webContents.on('console-message', e => { if (e.level === 'error') console.log(e.level, e.message); });
   win.webContents.on('did-finish-load', () => { if (cfg.hear) win.webContents.executeJavaScript('mascot.listen(true)', true).catch(e => console.error(e)); });
   win.loadURL('sua://app/index.html?' + new URLSearchParams(cfg.look ? { look: JSON.stringify(cfg.look), hair: cfg.look.hair || 'A' } : { outfit: cfg.outfit || 'uniform', hair: cfg.hair || 'A' }));
-  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png'))); tray.setToolTip('sua'); tray.setContextMenu(menu());
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png'))); tray.setToolTip('sua'); tray.setContextMenu(menu()); tray.on('right-click', () => tray.setContextMenu(menu()));
   setTimeout(bedtime, 8000); setInterval(bedtime, 60000); last = performance.now(); setInterval(() => { if (performance.now() - last > 40) tick(); }, 16);          // 평소에는 화면이 한 장 그려질 때마다 움직인다 (윈도우 타이머는 31ms까지 늘어져서 끊겨 보인다)
 });
 ipcMain.on('frame', tick); ipcMain.on('size', (_, v) => resize(Math.sign(v))); ipcMain.on('fly', (_, v) => fly(Math.max(3, Math.min(120, +v || 20)))); ipcMain.on('land', () => { if (flight) flight.sec = 0; });

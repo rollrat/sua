@@ -15,4 +15,5 @@ function list() {          // 위에 있는 창부터
 }
 const topAt = (L, x, y) => L.find(r => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height);
 function above(a, b) { for (let h = GetWindow(b, 3), n = 0; h && n < 2000; h = GetWindow(h, 3), n++) if (h === a) return true; return false; }          // a가 b보다 앞에 있는가
-module.exports = { above, rect, list, topAt };
+const IsWindow = u.func('bool __stdcall IsWindow(intptr_t h)');
+module.exports = { alive: h => IsWindow(h), above, rect, list, topAt };

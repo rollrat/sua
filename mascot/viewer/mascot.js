@@ -20,7 +20,7 @@ ctl.enabled = false; state.gaze = false; api.now.view = null;
 let win = { cx: 0, cy: 0, held: false, air: false, edge: 0, auto: true, perch: false, idle: 0, hear: true, talk: true, cat: 'none', room: [9, 9] }, az = 0, azT = 0, left = 4, faceLeft = 0, solid = null, mode = 'idle', wasUp = false, ready = false, pending = null, asleep = false, wasOn = false, dozed = false;
 const DOZE = 180;                                          // 이만큼(초) 입력이 없으면 존다
 
-const desky = p => /^(study|laptop|book)$/.test(kindOf(p) || ''), DESK = { study: ['studyK', 'readS'], laptop: ['laptopK', 'laptopS'], read: ['readK', 'readS'] }; let going = 0;
+const desky = p => /^(study|laptop|book)$/.test(kindOf(p) || ''), DESK = { study: ['studyK', 'readS'], laptop: ['laptopK', 'laptopS'], read: ['readK', 'readS'] }; let going = 0, pinned = 0;
 const face = (name, sec) => { state.target = name ? { [name]: 1 } : {}; faceLeft = sec || 0; };
 function act(pose, sec, dir = 0) {                         // dir: 걷는 방향 -1 왼쪽, 1 오른쪽
   mode = dir ? 'walk' : pose === 'idle' || pose === 'sitE' ? 'idle' : 'act'; api.pose(pose); left = sec; azT = desky(pose) ? .42 : -dir * WALK_AZ;
@@ -57,9 +57,9 @@ function next() {
   if (music.on && win.auto) { if (win.perch || Math.random() < .6) return guitar(rand(25, 40)); const d = pick(DANCES); act(d, lengthOf(d) * 3); return face('happy', 8); }
   if (mode !== 'idle') return rest(rand(6, 16));
   if (!win.auto) { left = 5; return; }
-  if (magical() && Math.random() < .36) return Math.random() < .5 ? spell(9.4) : (left = 8, fly(rand(18, 32)));
+  if (magical() && Math.random() < .36) return win.pin || Math.random() < .5 ? spell(9.4) : (left = 8, fly(rand(18, 32)));
   const r = Math.random(), dir = win.edge ? -win.edge : pick([-1, 1]);
-  if (win.perch) { if (r < .22) host.down(); else if (r < .40) phone(rand(10, 20)); else if (r < .55) guitar(rand(20, 35)); else if (r < .72) desk(rand(25, 50)); else { face(pick(['smile', 'relaxed', 'shy', 'smug']), 4); left = rand(6, 14); } return; }
+  if (win.perch) { if (r < .22 && !win.pin) host.down(); else if (r < .40) phone(rand(10, 20)); else if (r < .55) guitar(rand(20, 35)); else if (r < .72) desk(rand(25, 50)); else { face(pick(['smile', 'relaxed', 'shy', 'smug']), 4); left = rand(6, 14); } return; }
   if (Math.random() < .10) return desk(rand(30, 60));
   if (r < .34) act('walk', rand(3, 9), dir);
   else if (r < .40) act('run_loop', rand(1.5, 3), dir);
@@ -136,14 +136,14 @@ api.before = dt => {
   const up = win.held || win.air; headphones(music.on && win.hear !== false && !up, dt, fits.look.hat !== 'none');
   if (win.fly && !up) { if (mode !== 'fly') { picker(false); asleep = false; host.walk(0); api.pose('broom'); mode = 'fly'; face('happy', 5); } broom.dir = win.fly; azT = -win.fly * .55; going = 0; broom.on = true; } else { broom.on = false; if (mode === 'fly' && !up) rest(rand(4, 8)); } api.wind.set(broom.on ? -broom.dir * 1.1 : 0, broom.on ? .25 : 0, broom.on ? -.35 : 0);
   if (up && !wasUp) { picker(false); asleep = false; act('jump', 1e9); face('surprised', 1e9); }
-  else if (!up && wasUp) { if (win.perch) { rest(rand(6, 12)); face('smile', 3); } else { act('squat', .7); face('squint', 1.2); } }
+  else if (!up && wasUp) { if (win.perch) { rest(rand(6, 12)); face('smile', 3); if (win.pin && pinned !== 1 && win.talk && !task.on) say('여기 앉아 있을게', 3); pinned = +win.pin; } else { act('squat', .7); face('squint', 1.2); } }
   else if (!up && mode !== 'fly') {
     if (win.idle > DOZE && !music.on && win.auto && !asleep && task.on !== 'study') doze(true); else if (asleep && win.idle < 2 && dozed) doze(false); dozed = win.idle > DOZE;
     if (music.on !== wasOn) { wasOn = music.on; if (win.auto && !asleep && !win.dress && task.on !== 'study') { if (wasOn && kindOf(state.pose) !== 'guitar') { mode = 'act'; next(); } else if (!wasOn && mode === 'act') rest(rand(3, 6)); } }
     if (pending && !win.perch && mode === 'idle') { const p = pending; pending = null; perform(p); }
     if (mode === 'walk' && win.dress) rest(5); else if (mode === 'walk' && win.edge && Math.sign(-azT) === win.edge) rest(rand(3, 8)); else if (!asleep && (left -= dt) <= 0) next();
   }
-  document.body.classList.toggle('zz', asleep); { const s = fits.look.hat === 'santa'; document.body.classList.toggle('snow', s); snowdrift(s && win.perch && /S$|E$/.test(state.pose)); }
+  if (win.held) pinned = talkLeft = 0; document.body.classList.toggle('zz', asleep); { const s = fits.look.hat === 'santa'; document.body.classList.toggle('snow', s); snowdrift(s && win.perch && /S$|E$/.test(state.pose)); }
   wasUp = up; if (faceLeft > 0 && (faceLeft -= dt) <= 0) face('');
   az = THREE.MathUtils.damp(az, azT, 5, dt); sparkle(dt); const turn = changing(dt), view = az + turn; api.fps = asleep || win.low ? 60 : 400;          // 모니터 주사율 그대로.  졸 때와 배터리로 돌 때만 60
   // 카메라: 크기는 늘 같고, 걸을 때는 카메라가 옆으로 돌아 옆모습이 된다
