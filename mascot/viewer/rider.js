@@ -11,7 +11,7 @@ const block = (g, x, y, z, mat, p) => {               // 상자는 모서리 법
 const roots = {}; let root = null, kind = '', body, eyes = [], legs = [], arms = []; const at = new THREE.Vector3(), fwd = new THREE.Vector3(), st = { y: 0, v: 0, head: null, hv: 0, sq: 0, sqv: 0, act: '', t: 0, wait: 2, yaw: 0, yawT: 0, x: 0, blink: 3, walk: 0, spin: 0, amp: 0, ph: 0, jig: 0 };
 export const rider = st;
 // 모자마다 앉는 자리: [x, y, z, 크기]
-const SEATS = { none: [0, .226, -.004, 1], santa: [.034, .338, -.012, .82], night: [.034, .338, -.012, .82], helmet: [0.000, 0.267, -0.004, 0.92], wizard: [-.150, .172, .060, .62], beret: [0.017, 0.232, -0.012, 0.95], pom: [0.000, 0.323, -0.030, 0.78], cap: [0.000, 0.267, -0.004, 0.92], capback: [0.000, 0.267, -0.004, 0.92], bucket: [0.000, 0.250, -0.004, 0.95], bear: [0.000, 0.267, -0.004, 0.78], bunny: [0.000, 0.266, 0.010, 0.55], straw: [0.000, 0.255, -0.004, 0.95], rainhat: [0.000, 0.264, -0.004, 0.92] };
+const SEATS = { none: [0, .226, -.004, 1], santa: [.034, .338, -.012, .82], night: [.034, .338, -.012, .82], helmet: [0.000, 0.267, -0.004, 0.92], wizard: [-.150, .172, .060, .62], beret: [0.017, 0.232, -0.012, 0.95], pom: [0.000, 0.323, -0.030, 0.78], cap: [0.000, 0.267, -0.004, 0.92], capback: [0.000, 0.267, -0.004, 0.92], bucket: [0.000, 0.250, -0.004, 0.95], bear: [0.000, 0.267, -0.004, 0.78], bunny: [0.000, 0.266, 0.010, 0.55], straw: [0.000, 0.255, -0.004, 0.95], rainhat: [0.000, 0.264, -0.004, 0.92], starhat: [-.128, .186, .050, .62], scout: [0, .226, -.004, 1], foxmask: [-.020, .226, -.004, .92] };
 function makeClawd() {
   const root = new THREE.Group(); body = new THREE.Group(); root.add(body); const skin = toon('#d97757'), dark = toon('#241a18');
   block(body, 11, 6.6, 7, skin, [0, 5.3 * u, 0]);

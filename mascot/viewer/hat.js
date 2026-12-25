@@ -29,5 +29,5 @@ export function hat(kind, hex) {
     part(soft, droop(), cloth2); part(soft, lumpy(new THREE.TorusGeometry(.110, .021, 18, 72).rotateX(Math.PI / 2), .0022), fur, [0, .004, 0]); part(soft, lumpy(new THREE.SphereGeometry(.031, 24, 18), .0022), fur, [.158, -.010, -.026]);
     box.updateMatrixWorld = function (f) { THREE.Group.prototype.updateMatrixWorld.call(this, f); api.G.uHat.value.copy(this.matrixWorld).invert(); }; ready = true;
   }
-  box.visible = kind !== 'none'; wizard.visible = kind === 'wizard'; soft.visible = kind === 'santa' || kind === 'night'; hard.visible = kind === 'helmet'; casual(box, kind, hex); api.G.uHatOn.value = box.visible ? 1 : 0; tint(band, hex); tint(cloth2, kind === 'santa' ? '#b5212b' : hex);
+  box.visible = kind !== 'none'; wizard.visible = kind === 'wizard'; soft.visible = kind === 'santa' || kind === 'night'; hard.visible = kind === 'helmet'; casual(box, kind, hex); api.G.uHatOn.value = box.visible && kind !== 'scout' && kind !== 'foxmask' ? 1 : 0; tint(band, hex); tint(cloth2, kind === 'santa' ? '#b5212b' : hex);
 }

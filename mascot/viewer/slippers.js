@@ -13,3 +13,10 @@ export function slippers(on, hex) {
   }
   for (const g of G2) g.visible = on; const c = parseInt(hex.slice(1), 16); fur.uniforms.uCol.value.set(c >> 16, c >> 8 & 255, c & 255).divideScalar(255);
 }
+
+let Z = null; export function zoris(on) {          // 조리: 도톰한 밑창과 붉은 끈
+  if (!Z) { if (!on) return; const sole = toon('#e9d7b2'), side = toon('#8c2f3a'), cord = toon('#d6404a'), oval = (h, k) => { const g = new THREE.CylinderGeometry(1, 1, h, 48).scale(.041 * k, 1, .112 * k), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const z = a.getZ(i) / .112; a.setX(i, a.getX(i) * (1 - .14 * Math.max(0, -z))); } g.computeVertexNormals(); return g; }; Z = [];
+    for (const s of [1, -1]) { const g = new THREE.Group(); g.position.set(-s * .009, -.090, .047); api.bones[s > 0 ? 'Foot_L' : 'Foot_R'].add(g); Z.push(g); part(g, oval(.010, 1), side, [0, .006, .006]); part(g, oval(.006, .985), sole, [0, .013, .006], false);
+      for (const e of [1, -1]) part(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[s * -.006, .030, .086], [e * .016, .056, .052], [e * .035, .044, .012], [e * .038, .014, -.018]].map(p => new THREE.Vector3(...p))), 24, .0058, 8), cord); } }
+  for (const g of Z) g.visible = on;
+}
