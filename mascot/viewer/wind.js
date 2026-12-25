@@ -32,7 +32,7 @@ export function hang() { for (const g of [oca, rec]) { api.bones.Head.add(g); g.
 for (const k of ['ocarina', 'recorder']) { KIND[k] = KIND[k + 'S'] = k; POSES.push([k, 'stand'], [k + 'S', 'sit']); }
 
 // ---------------------------------------------------------------- 무엇을 불지
-const SCALE = [12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36], F = [0, 0, 0, 0, 0, 0, 0]; let T = 0, beat = 0, until = 0, left = 6, idx = 4, note = 24, loud = 0, vol = 0, quiet = 9, bend = 24, air = 1, pop = 0;
+const SCALE = [12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36], F = [0, 0, 0, 0, 0, 0, 0]; let T = 0, beat = 0, until = 0, left = 6, idx = 4, note = 24, loud = 0, vol = 0, quiet = 9, bend = 24, mood = 0, eyes = 1, air = .5, pop = 0;
 function lead(dt) {          // 들리는 음 가운데 가장 또렷한 가락 하나를 고른다
   const E = hear(37); if (!E) return false; let b = 0, at = -1; for (let k = 12; k < 37; k++) { const e = E[k] * (1 + (k - 12) * .012) + (k === note && vol > .2 ? .12 : 0); if (e > b) { b = e; at = k; } } for (const h of [24, 19, 12]) if (at - h >= 12 && E[at - h] > .55 * E[at]) { at -= h; break; }          // 배음을 짚었으면 바탕음으로 내려간다
   quiet = b > .30 ? 0 : quiet + dt; if (b > .30 && at !== note) blow(at); vol = b > .26 ? clamp(b, .45, 1) : 0; return quiet < 1.4;
@@ -40,7 +40,7 @@ function lead(dt) {          // 들리는 음 가운데 가장 또렷한 가락 
 function blow(k) { note = k; pop = 1; if (KIND[state.pose] === 'recorder' || Math.random() < .55) emit(k); }
 function invent(dt) {          // 가까운 음으로 옮겨 다니다가 한 구절이 끝나면 숨을 쉰다
   beat += dt * (music.on && music.bpm ? music.bpm : 88) / 60; if (beat < until) { vol = left < 0 ? 0 : beat > until - .07 ? .25 : .85; return; }
-  if (left < 0) { left = 5 + Math.floor(Math.random() * 6); air = 0; } if (left-- === 0) { left = -1; until = beat + 1.1; vol = 0; return; } idx = clamp(idx + pick([-2, -1, -1, 1, 1, 2, 3, -3]), 1, SCALE.length - 1); until = beat + (left === 0 ? 2.2 : pick([.5, .5, 1, 1, 1.5])); blow(SCALE[idx]);
+  if (left < 0) { left = 5 + Math.floor(Math.random() * 6); } if (left-- === 0) { left = -1; until = beat + 1.1; vol = 0; return; } idx = clamp(idx + pick([-2, -1, -1, 1, 1, 2, 3, -3]), 1, SCALE.length - 1); until = beat + (left === 0 ? 2.2 : pick([.5, .5, 1, 1, 1.5])); blow(SCALE[idx]);
 }
 function emit(k) {
   const o = state.pose.startsWith('oc'), g = o ? oca : rec, p = (o ? V(-.085, .004, .075) : LEAN.clone().multiplyScalar(.292)); g.updateWorldMatrix(true, false); p.applyMatrix4(g.matrixWorld); const x = (k - 12) / 24;
@@ -54,10 +54,11 @@ let slipIn = 14; function play(kind, t, w, dt) {
   const heard = t > .9 && music.on && lead(dt); if (t > .9 && !heard && wind.slip === null) invent(dt); if (wind.force) { note = wind.force; vol = .9; }
   if (!O && !music.on && wind.slip === null && t > 2 && (slipIn -= dt) <= 0 && vol > .5) { wind.slip = 0; slipIn = 40 + Math.random() * 40; emit(36); emit(36); emit(34); wind.onSlip?.(); } if (wind.slip !== null && (wind.slip += dt) > 3.0) { wind.slip = null; until = beat + .5; left = 5; }
   const sl = wind.slip, off = sl === null ? 0 : ease((sl - .25) / .3) * (1 - ease((sl - 2.4) / .5)); if (sl !== null) vol = sl < .22 ? 1 : 0;
-  loud += (vol - loud) * (1 - Math.exp(-dt * 18)); bend += (note - bend) * (1 - Math.exp(-dt * 22)); air += ((vol > .1 ? .35 : 1) - air) * (1 - Math.exp(-dt * (vol > .1 ? .5 : 6))); pop *= Math.exp(-dt * 7);
-  const b = clock * Math.PI, hi = (bend - 24) / 12, sway = S(b / 2) * .6 + S(t * .8) * .4, br = (air - .5) * .05;
+  loud += (vol - loud) * (1 - Math.exp(-dt * 18)); bend += (note - bend) * (1 - Math.exp(-dt * 22)); air += ((vol > .1 ? .35 : 1) - air) * (1 - Math.exp(-dt * (vol > .1 ? 1.2 : 3.5))); pop *= Math.exp(-dt * 7);
+  mood += ((bend - 24) / 12 - mood) * (1 - Math.exp(-dt * .9)); eyes += ((O || sl !== null || S(t * .23) > -.55 ? 1 : 0) - eyes) * (1 - Math.exp(-dt * 7)); const b = clock * Math.PI, hi = mood * .6,          // 고개는 음 하나하나가 아니라 가락의 흐름을 천천히 따라간다
+    sway = S(b / 2) * .6 + S(t * .8) * .4, br = (air - .5) * .05;
   if (stand) { B.Hips.position.x += .012 * sway * w; turn('Hips', 0, 0, -.018 * sway, w); for (const s of ['_L', '_R']) turn('UpperLeg' + s, 0, 0, .018 * sway, w); }
-  turn('Spine', -.01 - br * .5, .02 * S(t * .5), .030 * sway, w); turn('Chest', -.02 - br, .03 * S(t * .5), .028 * sway, w); turn('Neck', .05 - .05 * hi + look.y * .1 - .03 * loud, look.x * .15, .02 * sway, w); turn('Head', (O ? .05 : .07) - .07 * hi + .12 * off + look.y * .12, look.x * .18 + .22 * off, .055 * sway, w);
+  turn('Spine', -.01 - br * .5, .02 * S(t * .5), .030 * sway, w); turn('Chest', -.02 - br, .03 * S(t * .5), .028 * sway, w); turn('Neck', .05 - .05 * hi + look.y * .1, look.x * .15, .02 * sway, w); turn('Head', (O ? .05 : .07) - .07 * hi + .12 * off + look.y * .12, look.x * .18 + .22 * off, .055 * sway, w);
   const g = O ? oca : rec; g.position.copy(MOUTH).add(V(0, (O ? 0 : -.003) - .075 * off, (O ? 0 : .010) + .030 * off)); g.rotation.set(.35 * off - .10 * hi * (1 - off), 0, O ? .10 * S(t * .6) : 0); B.Hips.updateWorldMatrix(true, true);
   const M = g.matrixWorld, d = (x, y, z) => V(x, y, z).transformDirection(M), at = v => v.applyMatrix4(M);
   // 높은 음일수록 아래쪽 구멍부터 연다
@@ -67,7 +68,7 @@ let slipIn = 14; function play(kind, t, w, dt) {
     else { const c = LEAN.clone().multiplyScalar(L ? .140 : .206).addScaledVector(FACE, .034); c.x += s * .092; c.y -= .012; arm(L, at(c), handRot(L, d(-s, .10, .02), FACE.clone().negate().add(V(0, -.10, 0)).transformDirection(M)), V(s * .9, -1, .05), w); fingers(L, [curl(0, .30), curl(1, .32), curl(2, .34), [L ? .15 : .36, .45, .3]], [.55, .30, .2], w, .06); } }
   // 구멍의 빛
   holes[kind].forEach((h, i) => h.material.color.setRGB(.16, .12, .15).lerp(tint(hue((bend - 12) / 24)), Math.min(1, loud * (i === 6 - open || i === 7 - open ? 1 : .35) + pop * .3)));
-  if (w > .4) mouth(sl !== null ? sl < .9 ? { surprised: .8 } : { squint: .35, happy: .45 } : vol > .1 || left >= 0 ? { ou: .30, blink: O || S(t * .37) > .1 ? 1 : 0 } : { blink: O ? 1 : 0, ih: .12 });
+  if (w > .4) mouth(sl !== null ? sl < .9 ? { surprised: .8 } : { squint: .35, happy: .45 } : vol > .1 || left >= 0 ? { ou: .30, blink: eyes } : { blink: eyes, ih: .12 });
 }
 DO.ocarina = (t, w, dt = 0) => play('ocarina', t, w, dt); DO.recorder = (t, w, dt = 0) => play('recorder', t, w, dt);
 
