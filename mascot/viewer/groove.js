@@ -44,7 +44,7 @@ DO.groove = (t, w, dt) => {
 };
 
 // ---------------------------------------------------------------- 하던 일을 멈추지 않고 얹는 까딱임.  손을 놓기 전에 더하므로 손은 소품에서 떨어지지 않는다
-const HOW = { sit: 1, crouch: .9, phone: .7, sleep: 0, guitar: 0, piano: .35, yawn: 0, groove: 0, wand: 0, broom: .4, prone: 0, fish: .7, pad: .7, book: .7, study: .6, laptop: .8, burger: .5 }, how = k => HOW[k] ?? 0;
+const HOW = { sit: 1, crouch: .9, phone: .7, sleep: 0, guitar: 0, piano: .35, ocarina: .5, recorder: .5, yawn: 0, groove: 0, wand: 0, broom: .4, prone: 0, fish: .7, pad: .7, book: .7, study: .6, laptop: .8, burger: .5 }, how = k => HOW[k] ?? 0;
 export const nodding = () => amt;
 under.push((kind, w, dt) => {
   const k = amt * w * how(kind); if (k < .01) return; const c = clock, d = dip(c), slow = S(PI * c / 2), up = .7 + .3 * music.level;

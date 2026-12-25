@@ -59,11 +59,12 @@ export function fingers(L, curl, thumb = [0, 0, 0], w = 1, spread = 0) {        
 const makeWand = () => { const g = new THREE.Group(), P = [[0, -.045], [.0052, -.045], [.0058, -.030], [.0044, -.024], [.0058, -.016], [.0050, .010], [.0036, .016], [.0030, .10], [.0016, .205], [0, .206]].map(p => new THREE.Vector2(...p)); part(g, new THREE.LatheGeometry(P, 12), toon('#7a4b2c')); g.position.set(-.072, -.024, -.002); g.quaternion.setFromUnitVectors(V(0, 1, 0), V(-.42, -.05, .90).normalize()); return g; };
 export const props = {}; const CHORD = [[.345, [.95, .95, .7], [.8, 1.1, .7], [1., 1., .7], [.6, .6, .4]], [.315, [.75, 1.1, .7], [1., 1., .8], [.75, 1.05, .7], [.8, .9, .5]], [.345, [1., 1., .8], [1., 1., .7], [.7, 1.1, .6], [.5, .5, .4]], [.285, [.9, 1., .7], [.75, 1.1, .7], [.95, .95, .7], [.95, .95, .6]]];
 const gx = { at: CHORD[0][0], c: CHORD[0].slice(1).map(a => a.slice()) }, KICK = [1, 0, 1, 1, 0, 1, 1, 1];          // KICK: 8분음표마다 줄을 치는지 (D _ D U _ U D U)
+export const strum = { e: 0, chord: 0, at: .3, hit: e => KICK[(e % 8 + 8) % 8] };          // 지금 치는 줄: 빛 효과가 읽는다
 function playGuitar(beat, w, dt) {
   const g = props.guitar, m = g.matrixWorld, dir = v => v.transformDirection(m), at = v => v.applyMatrix4(m); g.updateWorldMatrix(true, false);
   const c = CHORD[Math.floor(beat / 4) % CHORD.length], f = dt ? 1 - Math.exp(-dt * 16) : 1; gx.at += (c[0] - gx.at) * f; gx.c.forEach((a, i) => a.forEach((_, j) => { a[j] += (c[i + 1][j] - a[j]) * f; }));
   arm(true, at(V(gx.at - .004, -.085, FRONT + .024)), handRot(true, dir(V(.10, .92, .12)), dir(V(0, .1, -1))), V(.45, -1, -.15), w); fingers(true, gx.c, [.55, .5, .3], w);
-  const e = beat * 2, hit = KICK[Math.floor(e) % 8], s = Math.cos(e * Math.PI) * .026, lift = hit ? 0 : .012;          // 팔은 늘 박자대로 오르내리고, 안 치는 박에는 줄에서 살짝 뜬다
+  const e = beat * 2; strum.e = e + .5; strum.chord = Math.floor(beat / 4) % CHORD.length; strum.at = gx.at + .012; const hit = KICK[Math.floor(e) % 8], s = Math.cos(e * Math.PI) * .026, lift = hit ? 0 : .012;          // 팔은 늘 박자대로 오르내리고, 안 치는 박에는 줄에서 살짝 뜬다
   arm(false, at(V(.0, .078 + s, FRONT + .034 + lift)), handRot(false, dir(V(.62, -.76 + s * 5, -.16)), dir(V(.05, -.1, -1))), V(-1, -.25, -.25), w); fingers(false, [[.45, .5, .2], [.6, .6, .3], [.7, .7, .4], [.75, .7, .4]], [.45, .2, .1], w);
 }
 function holdPhone(t, w) {
