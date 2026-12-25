@@ -4,3 +4,4 @@ __pycache__/
 preview_out/
 node_modules/
 .venv/
+mascot/dist/

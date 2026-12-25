@@ -1,0 +1,19 @@
+{
+  "name": "sua-mascot",
+  "productName": "SuaMascot",
+  "version": "1.0.0",
+  "description": "sua 罹먮┃?곕? 諛뷀깢?붾㈃???꾩슦??留덉뒪肄뷀듃",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-packager . SuaMascot --platform=win32 --arch=x64 --out=dist --overwrite --no-asar --icon=icon.ico --ignore=^/dist --ignore=^/shots --ignore=main.test.js --ignore=viewer/lab --ignore=make_winter"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
+  }
+}

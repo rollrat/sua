@@ -1,5 +1,7 @@
 # 교복 소녀 캐릭터
 
+> [youngbin201/sua](https://github.com/youngbin201/sua)의 포크입니다. 이 캐릭터를 윈도우 바탕화면에 띄우는 앱을 [`mascot/`](mascot/)에 추가했습니다.
+
 회색 니트 조끼와 남색 체크 치마 교복을 입은 애니메이션풍 게임용 3D 캐릭터입니다. 완성 모델(VRM·FBX·blend), 텍스처, 모델을 만드는 파이썬 소스, 웹 뷰어가 들어 있습니다.
 
 ![긴 생머리와 포니테일](preview/hairstyles.png)
