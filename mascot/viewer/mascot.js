@@ -14,6 +14,7 @@ import { motion } from './jump.js';
 import * as top from './rider.js';
 import { hello, chat, REST, PET, OUTFIT, pick } from './talk.js';
 import { prepare, wear } from './outfits.js';
+import { liveHat } from './hats.js';
 import { PRESETS, keep, clean, presetOf, random } from './wear-data.js';
 import * as fits from './outfits.js';
 const { state, camera, ctl, THREE } = api, host = window.host, canvas = document.querySelector('#view');
@@ -236,7 +237,8 @@ api.before = dt => {
   peek = THREE.MathUtils.damp(peek, THREE.MathUtils.clamp((win.cx / innerWidth - .5) * -.16, -.10, .10), 4, dt); if (!placeRoom(dt, view, peek, d, el, y)) {
   ctl.target.set(0, y, 0); camera.position.set(Math.sin(view) * Math.cos(el) * d, y + Math.sin(el) * d, Math.cos(view) * Math.cos(el) * d); camera.lookAt(ctl.target); }
   // 시선: 마우스 커서
-  const px = innerHeight / VIEW.h, sit = /S$|E$|^broom$/.test(state.pose) ? .37 : /^(crouch|fix)K$/.test(state.pose) ? .50 : /K$/.test(state.pose) ? .67 : 0, lift = fits.look.hat === 'wizard' ? .24 : top.height() + ({ santa: .10, night: .10 }[fits.look.hat] || 0); { const zy = (VIEW.foot + 1.5 - sit + lift) * px; document.body.style.setProperty('--zy', zy + 'px'); fitIn(zy); } const dx = (win.cx - innerWidth / 2) / px, dy = (innerHeight - (VIEW.foot + 1.4 - sit) * px - win.cy) / px;
+  const px = innerHeight / VIEW.h, sit = /S$|E$|^broom$/.test(state.pose) ? .37 : /^(crouch|fix)K$/.test(state.pose) ? .50 : /K$/.test(state.pose) ? .67 : 0, lift = fits.look.hat === 'wizard' ? .24 : top.height() + ({ santa: .10, night: .10, pom: .12, bunny: .16, bear: .06 }[fits.look.hat] || 0); { const zy = (VIEW.foot + 1.5 - sit + lift) * px; document.body.style.setProperty('--zy', zy + 'px'); fitIn(zy); } const dx = (win.cx - innerWidth / 2) / px, dy = (innerHeight - (VIEW.foot + 1.4 - sit) * px - win.cy) / px;
+  fits.settle(); liveHat({ kind: fits.look.hat, dt, sleep: asleep, vy: up ? win.vy : 0, jump: up, pace: PACE(state.pose), music: music.on });
   glow(dt, { mesh: fits.neon.mesh, sleep: asleep, sit: win.perch, music: music.on, phones: music.on && win.hear !== false && !up }); top.live({ dt, view, hat: fits.look.hat, sleep: asleep, vy: up ? win.vy : 0, side: Math.atan2(dx, 1) - az, pace: PACE(state.pose) }); pet(dt, px); ticking(dt); if (talkLeft > 0) talkLeft -= dt; bubble.classList.toggle('on', talkLeft > 0 && !fit.classList.contains('on') && !up);
   const a = az + Math.atan2(dx, 1.2), e = Math.atan2(dy, 1.5), k = 1 - THREE.MathUtils.smoothstep(Math.abs(a), 1.5, 2.4);
   look.tx = THREE.MathUtils.clamp(a, -.95, .95) * k; look.ty = -THREE.MathUtils.clamp(e, -.5, .5) * k; desky(state.pose) ? api.setLook(0, .22) : api.setLook(THREE.MathUtils.clamp(a, -.95, .95) * k, -THREE.MathUtils.clamp(e, -.5, .5) * k);
