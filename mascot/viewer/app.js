@@ -228,7 +228,7 @@ function panel() {
 }
 panel();
 $('#fold').addEventListener('click', () => { const w = document.body.classList.toggle('wide'), b = $('#fold'); b.textContent = w ? '조작판 열기' : '조작판 닫기'; b.setAttribute('aria-expanded', !w); resize(); if (now.view) goto(now.view, true); });
-export const api = { wind, dress, FEET, state, goto, step, render, resize, G, THREE, get bones() { return bones; }, get vrm() { return vrm; }, KIND, mats, scene, camera, ctl, outlines, setMode, wear, hair, pose, now, extent, get clips() { return CLIP; }, low, get bare() { return BARE; }, setLook: (x, y) => { lookT.set(x, y); } }; window.api = api;
+export const api = { renderer, wind, dress, FEET, state, goto, step, render, resize, G, THREE, get bones() { return bones; }, get vrm() { return vrm; }, KIND, mats, scene, camera, ctl, outlines, setMode, wear, hair, pose, now, extent, get clips() { return CLIP; }, low, get bare() { return BARE; }, setLook: (x, y) => { lookT.set(x, y); } }; window.api = api;
 resize(); goto(Q.get('view') || 'full', true);
 load(Q.get('model') || 'model.json').then(async () => {
   document.body.classList.add('ready'); facts(); if (Q.has('pose')) { pose(Q.get('pose')); panel.mark(); goto(now.view, true); } if (Q.get('ol') === '0') state.outline = false; if (Q.has('expr')) state.target[Q.get('expr')] = 1; if (Q.has('mode')) { setMode(+Q.get('mode')); }

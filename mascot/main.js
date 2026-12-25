@@ -7,12 +7,12 @@ let w32 = null; try { w32 = require('./win32'); } catch (e) { console.error('창
 const SEAT = .4128;                                        // 앉은 면의 높이(m). viewer/acts.js와 같다
 const VIEW = { h: 2.1, w: 1.8, foot: .07 };                // 창에 담기는 범위(m). preload.js와 같아야 한다
 const SIZES = [['작게', 320], ['보통', 480], ['크게', 680], ['아주 크게', 900]];
-const DO = { '놀기': [['기타 치기', 'guitar'], ['폰 보기', 'phone'], ['홀로그램 단말기', 'pad'], ['햄버거 먹기', 'burger'], ['책 읽기', 'read'], ['노트북 하기', 'laptop'], ['공부하기', 'study'], ['마법 쓰기', 'spell'], ['빗자루 타기', 'broom'], ['졸기', 'sleep'], ['창에 걸터앉기', 'climb']], '걷기·달리기': [['걷기', 'walk'], ['달리기', 'run_loop']], '춤': [['춤 1', 'dance1'], ['춤 2', 'dance2'], ['춤 3', 'dance3']], '포즈': [['서 있기', 'idle'], ['브이', 'd_vsign'], ['머리 위 하트', 'd_heart'], ['냥 포즈', 'd_paw'], ['하늘 콕', 'd_point'], ['크로스 스텝', 'd_cross'], ['한 발 턴', 'd_turn'], ['응원 점프', 'd_cheer'], ['손 허리', 'hips'], ['팔짱', 'crossed'], ['뒷짐', 'behind'], ['기지개', 'stretch'], ['쪼그려 앉기', 'crouchK'], ['무릎 꿇고 앉기', 'kneel']] };
+const DO = { '놀기': [['기타 치기', 'guitar'], ['폰 보기', 'phone'], ['홀로그램 단말기', 'pad'], ['햄버거 먹기', 'burger'], ['창틀 낚시', 'fish'], ['책 읽기', 'read'], ['노트북 하기', 'laptop'], ['공부하기', 'study'], ['마법 쓰기', 'spell'], ['빗자루 타기', 'broom'], ['졸기', 'sleep'], ['창에 걸터앉기', 'climb']], '수아 방': [['방에 들어가기', 'room'], ['방에서 낮잠', 'room:sleep'], ['어항 보기', 'room:fish'], ['랜덤으로 갈아입기', 'room:dress'], ['방에서 나오기', 'leave']], '걷기·달리기': [['걷기', 'walk'], ['달리기', 'run_loop']], '춤': [['춤 1', 'dance1'], ['춤 2', 'dance2'], ['춤 3', 'dance3']], '포즈': [['서 있기', 'idle'], ['브이', 'd_vsign'], ['머리 위 하트', 'd_heart'], ['냥 포즈', 'd_paw'], ['하늘 콕', 'd_point'], ['크로스 스텝', 'd_cross'], ['한 발 턴', 'd_turn'], ['응원 점프', 'd_cheer'], ['손 허리', 'hips'], ['팔짱', 'crossed'], ['뒷짐', 'behind'], ['기지개', 'stretch'], ['쪼그려 앉기', 'crouchK'], ['무릎 꿇고 앉기', 'kneel']] };
 const FACES = [['기본', ''], ['미소', 'smile'], ['활짝', 'laugh'], ['부끄러움', 'shy'], ['우쭐', 'smug'], ['삐짐', 'pout'], ['시큰둥', 'deadpan'], ['놀람', 'surprised'], ['윙크', 'winkLeft']];
 const file = () => path.join(app.getPath('userData'), 'mascot.json');
 const cfg = { size: 480, look: null, auto: true, gravity: true, top: true, hear: true, night: true, day: null, slept: '', talk: true, x: null, y: null };
 const speed = { x: 0, y: 0 }; let home = null, back = 0, dropped = false;                                  // home: 사용자가 직접 앉혀 둔 창과 자리.  가려지거나 최소화되면 내려왔다가 다시 보이면 돌아간다
-let win, tray, ward = null, x = 0, y = 0, vy = 0, walk = 0, press = null, held = false, shown = '', last = 0, perch = null, hop = null, flight = null, self = 0, falling = false, catching = false, idle = 0, low = false; const seen = {};
+let win, tray, ward = null, dex = null, x = 0, y = 0, vy = 0, walk = 0, press = null, held = false, shown = '', last = 0, perch = null, hop = null, flight = null, self = 0, falling = false, catching = false, idle = 0, low = false; const seen = {};
 const mineFile = () => path.join(app.getPath('userData'), 'mine.json'); let mine = [], naming = null;
 const saveMine = () => { try { fs.writeFileSync(mineFile(), JSON.stringify(mine)); } catch (e) { console.error(e); } if (ward) ward.webContents.send('mine', mine); };
 const save = () => { try { fs.writeFileSync(file(), JSON.stringify({ ...cfg, x, y })); } catch (e) { console.error(e); } };
@@ -85,6 +85,12 @@ function wardrobe() {                                      // 옷장 창: 캐릭
   ward = new BrowserWindow({ width: w, height: h, x: left > a.x ? left : Math.min(a.x + a.width - w, b.x + Math.round(b.width * .8)), y: Math.max(a.y + 10, a.y + a.height - h - 20), title: '수아 옷장', icon: path.join(__dirname, 'icon.png'), resizable: true, minWidth: 380, minHeight: 420, maximizable: false, fullscreenable: false, backgroundColor: '#f4f4f2', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   ward.setMenu(null); ward.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); ward.webContents.on('will-navigate', e => e.preventDefault()); ward.on('closed', () => { ward = null; }); ward.loadURL('sua://app/wardrobe.html?' + new URLSearchParams({ look: JSON.stringify(cfg.look || {}) }));
 }
+function openDex() {                                        // 낚시 도감 창
+  if (dex) return dex.show(); const a = area(), w = 620, h = Math.min(820, a.height - 60); dex = new BrowserWindow({ width: w, height: h, x: Math.max(a.x + 10, Math.min(a.x + a.width - w - 10, Math.round(x - w - px(.7)))), y: Math.max(a.y + 10, a.y + a.height - h - 20), title: '낚시 도감', icon: path.join(__dirname, 'icon.png'), minWidth: 360, minHeight: 360, maximizable: false, fullscreenable: false, backgroundColor: '#eaf4f8', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  dex.setMenu(null); dex.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); dex.webContents.on('will-navigate', e => e.preventDefault()); dex.on('closed', () => { dex = null; }); dex.loadURL('sua://app/dex.html');
+}
+const tellDex = () => { send('dex', cfg.catch || {}); if (dex) dex.webContents.send('dex', cfg.catch || {}); };
+ipcMain.on('dex', tellDex); ipcMain.on('caught', (_, v) => { if (!v || !/^[a-z]{2,10}$/.test(v.id) || !(v.cm > 0 && v.cm < 999)) return; const c = cfg.catch ||= {}, o = c[v.id] ||= { n: 0, best: 0, first: new Date().toLocaleDateString('sv') }; o.n++; o.best = Math.max(o.best, v.cm); save(); tellDex(); });
 function set(k, v) { cfg[k] = v; if (k === 'hear') send('hear', v); save(); tray.setContextMenu(menu()); }
 function menu() {
   const check = (label, k) => ({ label, type: 'checkbox', checked: cfg[k], click: i => set(k, i.checked) });
@@ -93,7 +99,7 @@ function menu() {
     ...(home ? [{ label: '창에서 내려오기', click: down }] : []),
     { label: '공부 타이머', submenu: [...[25, 50].map(n => ({ label: `${n}분 집중, 5분 휴식`, click: () => send('do', { timer: n }) })), { type: 'separator' }, { label: '그만하기', click: () => send('do', { timer: 0 }) }] },
     { label: '표정', submenu: FACES.map(([label, expr]) => ({ label, click: () => send('do', { expr }) })) }, { type: 'separator' },
-    { label: '옷장 열기', click: wardrobe }, { label: '옷 세트', submenu: [['교복', 'uniform'], ['겨울 사복', 'winter'], ['도서부', 'library'], ['마법학교', 'magic'], ['잠옷', 'pajama'], ['산타', 'santa'], ['심야 배달부', 'courier'], ['랜덤', 'random']].map(([label, v]) => ({ label, click: () => send('do', { preset: v }) })) },
+    { label: '옷장 열기', click: wardrobe }, { label: `낚시 도감 (${Object.keys(cfg.catch || {}).length}/14)`, click: openDex }, { label: '옷 세트', submenu: [['교복', 'uniform'], ['겨울 사복', 'winter'], ['도서부', 'library'], ['마법학교', 'magic'], ['잠옷', 'pajama'], ['산타', 'santa'], ['심야 배달부', 'courier'], ['랜덤', 'random']].map(([label, v]) => ({ label, click: () => send('do', { preset: v }) })) },
     { label: '머리', submenu: [['긴 생머리', 'A'], ['포니테일', 'P'], ['양갈래', 'T'], ['땋은 양갈래', 'R'], ['단발', 'B'], ['낮은 똥머리', 'N']].map(([label, v]) => ({ label, type: 'radio', checked: (cfg.look?.hair || 'A') === v, click: () => send('do', { part: { hair: v } }) })) },
     { label: '머리 위 친구', submenu: [['없음', 'none'], ['클로드', 'clawd'], ['도마뱀 강아지', 'doggo'], ['파풀라투스', 'papu']].map(([label, v]) => ({ label, type: 'radio', checked: (cfg.look?.rider || 'none') === v, click: () => send('do', { part: { rider: v } }) })) },
     { label: '크기', submenu: SIZES.map(([label, v]) => ({ label, type: 'radio', checked: cfg.size === v, click: () => set('size', v) })).concat([{ type: 'separator' }, { label: '조금 크게', click: () => resize(2) }, { label: '조금 작게', click: () => resize(-2) }, { label: '수아 위에서 Ctrl+휠로도 바뀜', enabled: false }]) }, { type: 'separator' },
@@ -112,7 +118,7 @@ app.whenReady().then(() => {
   self = Number(win.getNativeWindowHandle().readBigUInt64LE()); win.setIgnoreMouseEvents(true); win.once('ready-to-show', () => win.showInactive()); win.on('blur', release);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.on('console-message', e => { if (e.level === 'error') console.log(e.level, e.message); });
-  win.webContents.on('did-finish-load', () => { if (cfg.hear) win.webContents.executeJavaScript('mascot.listen(true)', true).catch(e => console.error(e)); });
+  win.webContents.on('did-finish-load', () => { send('dex', cfg.catch || {}); if (cfg.hear) win.webContents.executeJavaScript('mascot.listen(true)', true).catch(e => console.error(e)); });
   win.loadURL('sua://app/index.html?' + new URLSearchParams(cfg.look ? { look: JSON.stringify(cfg.look), hair: cfg.look.hair || 'A' } : { outfit: cfg.outfit || 'uniform', hair: cfg.hair || 'A' }));
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png'))); tray.setToolTip('sua'); tray.setContextMenu(menu()); tray.on('right-click', () => tray.setContextMenu(menu()));
   setTimeout(bedtime, 8000); setInterval(bedtime, 60000); last = performance.now(); setInterval(() => { if (performance.now() - last > 40) tick(); }, 16);          // 평소에는 화면이 한 장 그려질 때마다 움직인다 (윈도우 타이머는 31ms까지 늘어져서 끊겨 보인다)

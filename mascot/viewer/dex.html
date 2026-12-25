@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>낚시 도감</title>
+<style>
+:root{--ink:#1f3350;--soft:#58708c;--line:#c9dde8;--hot:#e2574c}
+*{box-sizing:border-box;margin:0}
+body{background:#eaf4f8;color:var(--ink);font:500 13px/1.4 "Malgun Gothic",sans-serif;user-select:none;padding:16px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}h1{font-size:19px}#sum{color:var(--soft);font-weight:700}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+article{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px 12px;min-height:196px}
+article img{display:block;width:100%;height:92px;object-fit:contain;margin-bottom:6px}article.no img{filter:brightness(0) opacity(.16)}
+h2{font-size:14px;display:flex;justify-content:space-between;gap:6px;align-items:center}b{font-size:11px;padding:1px 7px;border-radius:9px;background:#e4eef4;color:var(--soft);white-space:nowrap}
+.r1 b{background:#d8efe2;color:#25663f}.r2 b{background:#e5defa;color:#553a9c}.r3 b{background:#ffe9a8;color:#7a5200}
+p{color:var(--soft);font-size:12px;margin-top:3px;word-break:keep-all}.n{color:var(--ink);font-weight:700}
+</style></head><body><header><h1>수아의 낚시 도감</h1><span id="sum"></span></header><main></main><script type="module" src="dex.js"></script></body></html>

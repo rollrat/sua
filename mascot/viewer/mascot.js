@@ -5,6 +5,8 @@ import { makePhones, headphones, snowdrift, makeBroom, broom } from './gear.js';
 import { props } from './acts.js';
 import { listen } from './music.js';
 import { makeDesk } from './desk.js';
+import { makeRod, fishing } from './fish.js';
+import { room, placeRoom, makeLie, stockTank, BED } from './room.js';
 import { makePad, glow } from './courier.js';
 import { makeBurger, MEAL } from './burger.js';
 import { motion } from './jump.js';
@@ -31,6 +33,43 @@ function act(pose, sec, dir = 0) {                         // dir: 걷는 방향
 }
 const rest = sec => act(win.perch ? 'sitE' : 'idle', sec), guitar = sec => { act(win.perch ? 'guitarS' : 'guitarK', sec); face('smile', 6); }, pad = sec => { act(win.perch ? 'padS' : 'pad', sec); face(pick(['', 'smile', 'smug']), 4); }, courier = () => fits.look.outer === 'jacket' || fits.look.glasses === 'visor', phone = sec => courier() ? pad(sec) : act(win.perch ? 'phoneS' : 'phone', sec);          // 배달부 차림이면 폰 대신 단말기를 본다
 const eat = (n = 1) => act(win.perch ? 'burgerS' : 'burger', MEAL * n - .3), hungry = () => { const h = new Date().getHours(); return h >= 11 && h < 14 || h >= 17 && h < 20 ? .10 : .04; };          // 햄버거: 끼니때는 더 자주 먹는다
+const fish = sec => { act('fishS', sec); };          // 창틀 낚시는 앉아 있을 때만
+// ---------------------------------------------------------------- 창틀 낚시: 잡은 것은 main.js가 도감에 적는다
+fishing.say = (text, sec) => { if (win.talk) say(text, sec); }; fishing.splash = () => drops(); fishing.caught = got => { const fresh = !room.stock[got.id]; room.stock[got.id] = { n: (room.stock[got.id]?.n || 0) + 1 }; stockTank(); host.caught(got); if (left < 5) left = 5; return fresh; };
+fishing.fall = () => { if (win.pin || !win.perch) return false; if (win.talk) say('으아아…!', 2); host.down(); return true; };          // 큰 놈이면 끌려 내려간다.  앉혀 둔 창에서는 줄만 끊어진다
+function drops() { const s = innerHeight / 480; for (let i = 0; i < 9; i++) { const e = document.createElement('i'); e.textContent = '●'; e.style.cssText = `left:${50 + .50 / VIEW.w * 100}%;bottom:${(VIEW.foot + .10) / VIEW.h * 100}%;font-size:${rand(1.2, 2.6)}vh;color:${pick(['#bfe8ff', '#8fd0f5', '#ffffff'])};text-shadow:0 0 2px #3a7ab0;--dx:${rand(-46, 46) * s}px;--dy:${-rand(24, 78) * s}px;animation-duration:.7s`; pop.append(e); setTimeout(() => e.remove(), 720); } }
+host.on('dex', v => { room.stock = v || {}; stockTank(); });
+// ---------------------------------------------------------------- 방: 할 일을 차례로 적은 대본(generator)을 따라간다.  수: 기다릴 시간, 함수: 참이 될 때까지
+let play = null, waitFor = 0, bye = false, moving = null, change2 = null; const near = (a, b) => b + 2 * Math.PI * Math.round((a - b) / 2 / Math.PI), inRoom = () => !!play;
+function pace(pose, sec, to = 0) { mode = 'room'; left = 1e9; api.pose(pose); azT = near(az, to); return sec; }
+const walkIn = (x, z) => { const dx = x - room.x, dz = z - room.z, d = Math.hypot(dx, dz); if (d < .03) return 0; pace('walk', 0, -Math.atan2(dx, dz)); moving = { x, z, v: api.clips.walk.belt || .8, turn: true }; return () => !moving; }, slide = (x, z, sec) => { moving = { x, z, x0: room.x, z0: room.z, t: 0, sec }; return () => !moving; };
+const doors = v => () => (room.open += Math.sign(v - room.open) * Math.min(Math.abs(v - room.open), tickDt * 1.9)) === v; let tickDt = 0;
+const SITZ = BED.z + BED.d / 2 - .10;
+function* toBed() { if (Math.abs(room.z - SITZ) < .02) return; yield walkIn(-.14, SITZ + .30); pace('sitE', 0); yield slide(-.14, SITZ, .55); yield .4; }
+function* offBed() { if (Math.abs(room.z - SITZ) > .02) return; pace('idle', 0); yield slide(-.14, SITZ + .30, .5); }
+function* lie(until) { yield* toBed(); pace('lieB', 0, -Math.PI / 2); yield slide(0, BED.z, .9); state.target = { blink: 1 }; faceLeft = 1e9; const cover = v => () => (room.cosy += Math.sign(v - room.cosy) * Math.min(Math.abs(v - room.cosy), tickDt * 1.6)) === v; yield cover(1); room.dim = 0; asleep = true; yield until; asleep = false; room.dim = 1; face('surprised', 1.2); yield cover(0); pace('sitE', 0); yield slide(-.14, SITZ, .8); yield 1; }
+const until = sec => { let t = 0; return () => bye || change2 || (t += tickDt) > sec; };
+function* activity(k) {
+  if (k === 'sleep') { if (win.talk) say('잠깐만 누울게…', 3); yield* lie(until(rand(40, 70))); if (win.talk && !bye) say('하암… 잘 잤다', 3); }
+  else if (k === 'fish') { yield* offBed(); yield walkIn(-.10, -.98); pace('crouchK', 0, -1.25); const n = Object.keys(room.stock).length; face('smile', 8); if (win.talk) say(n ? pick(['잘 있었어?', `우리 물고기들 ${n}종류나 모았어`, '밥 먹을 시간이야~']) : '어항이 텅 비었네.\n낚시하러 갈까?', 4); yield until(rand(12, 20)); }
+  else if (k === 'study' || k === 'laptop') { yield* offBed(); yield walkIn(-.08, -.98); pace(DESK[k][0], 0, .42); yield until(rand(25, 45)); }
+  else { yield* toBed(); pace(k, 0); if (k === 'guitarS') face('smile', 6); yield until(k === 'burgerS' ? MEAL - .3 : rand(20, 35)); if (state.pose !== 'sitE') pace('sitE', 0); yield .5; }
+}
+function* swap() { const l = change2; change2 = null; if (win.talk) say('갈아입을게, 보지 마!', 2.4); yield* offBed(); if (state.pose !== 'idle') pace('idle', 0); yield doors(0); yield 1.1; wear(l); yield .5; yield doors(1); face('happy', 4); if (win.talk && OUTFIT[presetOf(l)]) say(OUTFIT[presetOf(l)], 3.5); yield 2.2; }
+function* visit(first) {
+  Object.assign(room, { on: true, open: 0, size: 0, dim: 1, cosy: 0, x: 0, z: .42 }); pace('idle', 0); yield () => (room.size = Math.min(1, room.size + tickDt * 2.6)) === 1; yield .25; yield doors(1); if (win.talk) say(pick(['내 방 구경할래?', '들어와, 들어와~', '잠깐 방에 갔다 올게']), 3); yield walkIn(-.08, -.80); pace('idle', 0); yield .5;
+  const L = first === 'dress' ? [] : first ? [first] : [], more = ['readS', 'guitarS', 'burgerS', 'fish', 'study', 'laptop', 'sleep'].filter(k => k !== first).sort(() => Math.random() - .5); if (first !== 'dress') while (L.length < 3) L.push(more.pop()); if (first === 'dress') change2 = random(fits.look);
+  if (change2) { const l = change2; yield* swap(); if (first === 'dress') host.look(l); } for (const k of L) { if (bye) break; yield* activity(k); while (change2) yield* swap(); }
+  yield* offBed(); yield walkIn(0, .42); pace('idle', 0); face('smile', 3); yield .3; yield doors(0); yield () => (room.size = Math.max(0, room.size - tickDt * 3)) === 0;
+}
+function goRoom(first) { if (play || win.perch || up3()) return; host.walk(going = 0); picker(false); bye = false; change2 = null; moving = null; waitFor = 0; play = visit(first); }
+function leaveRoom() { bye = true; }
+function closeRoom() { if (!play && !room.on) return; const was = play; play = null; moving = change2 = null; asleep = false; Object.assign(room, { on: false, open: 0, size: 0, cosy: 0, dim: 1, x: 0, z: .42 }); az = near(0, az) === az ? az : Math.atan2(Math.sin(az), Math.cos(az)); if (was) { mode = 'idle'; if (state.target.blink) face(''); } }
+function acting(dt) {
+  if (!play) return; tickDt = dt; if (win.held || win.air || win.perch) return closeRoom();
+  if (moving) { const m = moving; if (m.sec) { m.t += dt; const k = Math.min(1, m.t / m.sec), e = k * k * (3 - 2 * k); room.x = m.x0 + (m.x - m.x0) * e; room.z = m.z0 + (m.z - m.z0) * e; if (k === 1) moving = null; } else if (Math.abs(az - azT) < .5 || !m.turn) { m.turn = false; const dx = m.x - room.x, dz = m.z - room.z, d = Math.hypot(dx, dz), s = m.v * dt; if (d <= s) { room.x = m.x; room.z = m.z; moving = null; } else { room.x += dx / d * s; room.z += dz / d * s; } } }
+  for (let i = 0; i < 6; i++) { if (typeof waitFor === 'number' ? (waitFor -= i ? 0 : dt) > 0 : waitFor && !waitFor()) return; const r = play.next(); if (r.done) { closeRoom(); rest(rand(5, 9)); return; } waitFor = r.value || 0; }
+}
 const desk = (sec, what = pick(['study', 'laptop', 'read'])) => { act(DESK[what][+win.perch], sec); face(pick(['', 'relaxed', 'smile']), 5); };
 const PACE = p => p === 'walk' ? [2 / api.clips.walk.dur, .011] : p === 'run_loop' ? [2 / api.clips.run_loop.dur, .026] : /^(dance|d_)/.test(p) ? [2, .018] : [0, 0];          // 머리 위 친구가 발걸음에 맞춰 튀는 빠르기와 높이
 const magical = () => fits.look.outer === 'robe' || fits.look.hat === 'wizard', spell = sec => { act(win.perch ? 'spellS' : 'spell', sec); face('smug', 5); };
@@ -45,14 +84,14 @@ function startLook() {
 const clock = document.querySelector('#clock'), task = { on: '', until: 0, min: 0 }; let shownClock = '', chatIn = rand(600, 1500), busyFor = 0, greeted = false, petTalk = 0;
 function timer(min) {                                      // min: 공부할 시간(분), 0이면 그만
   if (!min) { if (task.on) { const was = task.on; task.on = ''; if (was === 'study') { rest(5); say('여기까지 할게'); } } return; }
-  task.on = 'study'; task.min = min; task.until = Date.now() + min * 6e4; if (asleep) doze(false); if (mode === 'fly') host.land(); picker(false); say(`${min}분 동안 같이 집중하자!`); if (!up3()) desk(rand(240, 420), win.perch ? undefined : 'study');
+  task.on = 'study'; task.min = min; task.until = Date.now() + min * 6e4; if (asleep) doze(false); if (mode === 'fly') host.land(); picker(false); say(`${min}분 동안 같이 집중하자!`); if (play) leaveRoom(); else if (!up3()) desk(rand(240, 420), win.perch ? undefined : 'study');
 }
 function ticking(dt) {
   if (task.on && Date.now() >= task.until) {
-    if (task.on === 'study') { task.on = 'rest'; task.until = Date.now() + 5 * 6e4; say(`${task.min}분 끝! 수고했어.\n5분만 쉬자`, 45); if (!up3()) { win.perch ? rest(8) : act('stretch', 5); face('happy', 6); } } else { task.on = ''; say('쉬는 시간 끝!\n한 번 더 할까?', 45); face('smile', 5); }
+    if (task.on === 'study') { task.on = 'rest'; task.until = Date.now() + 5 * 6e4; say(`${task.min}분 끝! 수고했어.\n5분만 쉬자`, 45); if (!busy()) { win.perch ? rest(8) : act('stretch', 5); face('happy', 6); } } else { task.on = ''; say('쉬는 시간 끝!\n한 번 더 할까?', 45); face('smile', 5); }
   }
   let s = ''; if (task.on) { const n = Math.max(0, Math.ceil((task.until - Date.now()) / 1000)); s = `${task.on === 'rest' ? '휴식 ' : ''}${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; } if (s !== shownClock) { shownClock = s; if (s) clock.textContent = s; clock.classList.toggle('rest', task.on === 'rest'); } clock.classList.toggle('on', !!s && !bubble.classList.contains('on') && !fit.classList.contains('on'));
-  busyFor = win.idle > 300 ? 0 : busyFor + dt; petTalk -= dt; if (!win.talk || task.on || asleep || up3() || win.dress || talkLeft > 0) return;
+  busyFor = win.idle > 300 ? 0 : busyFor + dt; petTalk -= dt; if (!win.talk || task.on || asleep || busy() || win.dress || talkLeft > 0) return;
   if (!greeted) { greeted = true; return say(hello(), 6); } if (busyFor > 3600) { busyFor = 0; chatIn = rand(1200, 2400); say(pick(REST), 12); if (mode === 'idle' && !win.perch) act('stretch', 5); return; }
   if (win.idle < 60 && (chatIn -= dt) <= 0) { chatIn = rand(1200, 2400); say(chat(), 7); }
 }
@@ -66,6 +105,8 @@ function next() {
   if (magical() && Math.random() < .36) return win.pin || Math.random() < .5 ? spell(9.4) : (left = 8, fly(rand(18, 32)));
   if (Math.random() < hungry()) return eat();
   const r = Math.random(), dir = win.edge ? -win.edge : pick([-1, 1]);
+  if (win.perch && Math.random() < .24) return fish(rand(45, 80));
+  if (!win.perch && Math.random() < .05) return goRoom();
   if (win.perch) { if (r < .22 && !win.pin) host.down(); else if (r < .40) phone(rand(10, 20)); else if (r < .55) guitar(rand(20, 35)); else if (r < .72) desk(rand(25, 50)); else { face(pick(['smile', 'relaxed', 'shy', 'smug']), 4); left = rand(6, 14); } return; }
   if (Math.random() < .10) return desk(rand(30, 60));
   if (r < .34) act('walk', rand(3, 9), dir);
@@ -78,13 +119,15 @@ function next() {
   else if (r < .93) { const d = pick(DANCES); act(d, lengthOf(d) * 2); face('happy', 8); }
   else { face(pick(['smile', 'relaxed', 'deadpan', 'shy']), 4); left = rand(4, 9); }
 }
-function doze(on) { asleep = on; if (on) { act(win.perch ? 'sleepS' : 'sleepK', 1e9); face('blink', 1e9); } else { rest(rand(5, 9)); face('surprised', 1.6); } }
+let waiting = 0;
+function doze(on) { if (play) { if (on && !asleep) leaveRoom(); return; } asleep = on; if (on) { act(win.perch ? 'sleepS' : 'sleepK', 1e9); face('blink', 1e9); } else { rest(rand(5, 9)); face('surprised', 1.6); } }
 
 host.on('state', s => { win = s; });
 function hearts(x, y, s) { const e = document.createElement('i'); e.textContent = '♥'; e.style.cssText = `left:${x + rand(-34, 34) * s}px;top:${y - rand(14, 34) * s}px;font-size:${rand(3, 5)}vh;color:${pick(['#ff7d9c', '#ff9db4', '#f4607f'])};text-shadow:0 0 3px #fff;--dx:${rand(-14, 14) * s}px;--dy:${-44 * s}px;animation-duration:1.2s`; pop.append(e); setTimeout(() => e.remove(), 1250); }
 host.on('poke', () => {
   if (top.overRider(win.cx, win.cy, innerHeight / VIEW.h)) { top.hop(); face('laugh', 2.5); return; }
-  if (mode === 'fly') return face(pick(['laugh', 'happy', 'winkLeft']), 3); if (asleep) return doze(false); const k = kindOf(state.pose);
+  if (mode === 'fly') return face(pick(['laugh', 'happy', 'winkLeft']), 3); if (play) { if (asleep) { leaveRoom(); return; } if (win.talk) say(pick(['내 방 어때?', '노크는 했어?', '편하게 있어~', '어항 봤어? 내가 다 낚은 거야']), 3); return state.pose === 'burgerS' ? 0 : face(pick(['smile', 'happy', 'shy']), 2.5); }
+  if (asleep) return doze(false); const k = kindOf(state.pose); if (k === 'fish') { if (win.talk) say(pick(['쉿! 물고기 도망가', '오늘은 큰 거 낚을 거야', '…입질이 안 오네']), 3); return; }
   if (k === 'burger') return say(pick(['한 입 줄까?', '…왜, 먹고 싶어?', '우물우물…', '이거 진짜 맛있어']), 3);
   if (k === 'phone') { win.perch ? rest(rand(5, 9)) : act('behind', 3.5); return face('surprised', 2); }          // 폰 보다가 들키면 뒤로 숨긴다
   if (talkLeft > 8 && task.on !== 'study') { talkLeft = 0; return face('smile', 2); } if (task.on === 'study') { const n = Math.ceil((task.until - Date.now()) / 6e4); say(`${n}분 남았어. ${pick(['집중!', '조금만 더!', '잘하고 있어'])}`, 3); return face('smile', 3); }          // 오래 떠 있는 말풍선은 눌러서 닫는다
@@ -100,7 +143,7 @@ function fitIn(zy) {          // 머리 위에 뜨는 것들이 창이나 모니
 const mark = id => { for (const b of fit.children) b.setAttribute('aria-pressed', b.dataset.id === id); };
 function picker(on) { fitLeft = on ? 7 : 0; fit.classList.toggle('on', on); mark(presetOf(fits.look)); }
 function dressUp(l) {                                      // 많이 바뀌면 한 바퀴 돌면서, 조금 바뀌면 그 자리에서 갈아입는다
-  l = clean(l); const old = change || fits.look, n = Object.keys(l).filter(k => l[k] !== old[k]).length; if (!n) return; mark(presetOf(l)); if (asleep) doze(false);
+  l = clean(l); const old = change || fits.look, n = Object.keys(l).filter(k => l[k] !== old[k]).length; if (!n) return; mark(presetOf(l)); if (play) { change2 = l; return; } if (asleep) doze(false);
   if (win.talk && OUTFIT[presetOf(l)] && !win.dress && Math.random() < .5) say(OUTFIT[presetOf(l)], 3.5); if (change) { change = l; return; } change = l; twirl = n > 2 && !win.perch && mode !== 'walk' && mode !== 'fly'; if (twirl) { rest(6); spin = 1; } else spin = .5; if (n > 2) face('happy', 3); else if (faceLeft <= 0) face('smile', 2);
 }
 const choose = id => host.look(id === 'random' ? random(fits.look) : { ...PRESETS.find(p => p[0] === id)[2], ...keep(change || fits.look) });          // main.js가 저장하고 'do'로 돌려보낸다
@@ -109,7 +152,7 @@ function changing(dt) {
   spin = Math.max(0, spin - dt / .95); if (change && spin <= .5) { wear(change); change = null; pop.append(...Array.from({ length: 9 }, (_, i) => { const e = document.createElement('i'), a = i / 9 * 6.28; e.textContent = '✦'; e.style.cssText = `left:${46 + 12 * Math.cos(a)}%;bottom:calc(var(--zy) * ${.5 + .28 * Math.sin(a)});--dx:${50 * Math.cos(a)}px;--dy:${-60 * Math.sin(a)}px;animation-delay:${i % 3 * .07}s`; return e; })); { const old = [...pop.children]; setTimeout(() => old.forEach(e => e.remove()), 1200); } }
   if (!twirl) return 0; const k = 1 - spin; return 2 * Math.PI * k * k * (3 - 2 * k);
 }
-let dust = 0; const at3 = new THREE.Vector3();
+let dust = 0, peek = 0; const at3 = new THREE.Vector3();
 function sparkle(dt) {                                     // 지팡이 끝에서 떨어지는 별.  앞으로 뻗을 때 크게 터진다
   const ride = mode === 'fly' && broom.on; if (!wand.on && !ride || (dust -= dt) > 0) return; dust = wand.burst && !ride ? .02 : ride ? .05 : .09; at3.copy(ride ? broom.tip : wand.tip).project(camera); const e = document.createElement('i'), a = Math.random() * 6.28, r = wand.burst ? rand(50, 130) : rand(8, 26), s = innerHeight / 480;
   e.textContent = pick(['✦', '✧', '⋆']); e.style.cssText = `left:${(at3.x + 1) * 50}%;top:${(1 - at3.y) * 50}%;margin:-2.5vh 0 0 -1.6vh;font-size:${rand(2, wand.burst ? 5 : 3.4)}vh;color:${pick(['#ffe27a', '#fff6cf', '#a9d4ff', '#e6b8ff'])};--dx:${(Math.cos(a) * r - (ride ? 46 * broom.dir : 0)) * s}px;--dy:${(Math.sin(a) * r + (wand.burst && !ride ? 0 : 22)) * s}px`; pop.append(e); setTimeout(() => e.remove(), 850);
@@ -124,8 +167,10 @@ function pet(dt, px) {                                     // 머리 위에서 �
   if (petting && !was) { if (mode === 'walk') rest(6); picker(false); if (!asleep) face('shy', 1e9); heart = 0; } else if (!petting && was) { if (!asleep) { face('smile', 2.5); if (win.talk && petTalk <= 0 && !task.on) { petTalk = 40; say(pick(PET), 2.5); } } if (mode === 'idle') left = Math.max(left, 3); }
   if (petting && (heart -= dt) <= 0) { heart = .42; hearts(x, y, innerHeight / 480); }
 }
-const up3 = () => win.held || win.air || mode === 'fly';
+const busy = () => up3() || inRoom(), up3 = () => win.held || win.air || mode === 'fly';
 function perform(pose) {
+  if (play) { if (pose === 'leave') return leaveRoom(); if (/^room/.test(pose)) return; pending = pose; return leaveRoom(); } if (pose === 'leave') return;
+  if (/^room/.test(pose) && !win.perch && mode !== 'fly') return goRoom(pose.slice(5)); if (pose === 'fish') { if (win.perch) return fish(150); pending = 'fish'; waiting = 8; if (host.climb(), win.talk) say('낚시하기 좋은 창을 찾아볼게', 2.5); return; }
   if (pose === 'broom') return fly(40); if (mode === 'fly') { pending = pose; return host.land(); }
   if (pose === 'guitar') return guitar(60); if (pose === 'phone') return act(win.perch ? 'phoneS' : 'phone', 30); if (pose === 'pad') return pad(30); if (pose === 'burger') { if (win.talk) say('잘 먹겠습니다!', 2.5); return eat(2); } if (DESK[pose]) return desk(90, pose); if (pose === 'spell') return spell(16); if (pose === 'sleep') return doze(true); if (pose === 'climb') return host.climb(); if (pose === 'idle') return rest(8);
   if (win.perch) { pending = pose; return host.down(); }          // 서서 하는 동작은 내려가서 한다
@@ -141,8 +186,8 @@ addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); host.size(
 addEventListener('contextmenu', e => { e.preventDefault(); host.menu(); });
 
 api.before = dt => {
-  if (!ready) { props.broom = makeBroom(); makeDesk(); props.pad = makePad(); props.burger = makeBurger(); setup(); makePhones(); ready = true; startLook(); prepare().catch(e => console.error('옷을 불러오지 못함: ' + e)); }
-  const up = win.held || win.air; headphones(music.on && win.hear !== false && !up, dt, fits.look.hat !== 'none');
+  if (!ready) { props.broom = makeBroom(); makeDesk(); props.pad = makePad(); props.burger = makeBurger(); makeRod(); setup(); makeLie(); makePhones(); ready = true; host.dex(); startLook(); prepare().catch(e => console.error('옷을 불러오지 못함: ' + e)); }
+  acting(dt); const up = win.held || win.air; headphones(music.on && win.hear !== false && !up, dt, fits.look.hat !== 'none');
   if (win.fly && !up) { if (mode !== 'fly') { picker(false); asleep = false; host.walk(0); api.pose('broom'); mode = 'fly'; face('happy', 5); } broom.dir = win.fly; azT = -win.fly * .55; going = 0; broom.on = true; } else { broom.on = false; if (mode === 'fly' && !up) rest(rand(4, 8)); } api.wind.set(broom.on ? -broom.dir * 1.1 : 0, broom.on ? .25 : 0, broom.on ? -.35 : 0);
   if (up && !wasUp) { picker(false); asleep = false; act('air', 1e9); face(win.hop ? 'smile' : 'surprised', win.hop ? 2 : 1.6); if (win.held) motion.py = THREE.MathUtils.clamp((innerHeight - win.cy) / innerHeight * VIEW.h - VIEW.foot, .7, 1.4); }
   if (up) {
@@ -153,19 +198,20 @@ api.before = dt => {
   if (!up && wasUp) { if (win.perch) { rest(rand(6, 12)); face('smile', 3); if (win.pin && pinned !== 1 && win.talk && !task.on) say('여기 앉아 있을게', 3); pinned = +win.pin; } else { act('air', .55); motion.phase = 'land'; if (motion.hit > 4) face('squint', .9); } }
   else if (!up && mode !== 'fly') {
     if (win.idle > DOZE && !music.on && win.auto && !asleep && task.on !== 'study') doze(true); else if (asleep && win.idle < 2 && dozed) doze(false); dozed = win.idle > DOZE;
-    if (music.on !== wasOn) { wasOn = music.on; if (win.auto && !asleep && !win.dress && task.on !== 'study') { if (wasOn && kindOf(state.pose) !== 'guitar') { mode = 'act'; next(); } else if (!wasOn && mode === 'act') rest(rand(3, 6)); } }
-    if (pending && !win.perch && mode === 'idle') { const p = pending; pending = null; perform(p); }
+    if (music.on !== wasOn) { wasOn = music.on; if (!play && win.auto && !asleep && !win.dress && task.on !== 'study') { if (wasOn && kindOf(state.pose) !== 'guitar') { mode = 'act'; next(); } else if (!wasOn && mode === 'act') rest(rand(3, 6)); } }
+    if (waiting > 0 && (waiting -= dt) <= 0 && pending === 'fish') { pending = null; if (win.talk) say('앉을 만한 창이 없네…', 3); } if (pending === 'fish') { if (win.perch) { pending = null; waiting = 0; fish(150); } } else if (pending && !win.perch && mode === 'idle') { const p = pending; pending = null; perform(p); }
     if (mode === 'walk' && win.dress) rest(5); else if (mode === 'walk' && win.edge && Math.sign(-azT) === win.edge) rest(rand(3, 8)); else if (!asleep && (left -= dt) <= 0) next();
   }
-  if (win.held) pinned = talkLeft = 0; document.body.classList.toggle('zz', asleep); { const s = fits.look.hat === 'santa'; document.body.classList.toggle('snow', s); snowdrift(s && win.perch && /S$|E$/.test(state.pose)); }
+  if (win.held) pinned = talkLeft = 0; document.body.classList.toggle('zz', asleep && !play); { const s = fits.look.hat === 'santa'; document.body.classList.toggle('snow', s); snowdrift(s && win.perch && /S$|E$/.test(state.pose)); }
   wasUp = up; if (faceLeft > 0 && (faceLeft -= dt) <= 0) face('');
   az = THREE.MathUtils.damp(az, azT, 5, dt); sparkle(dt); const turn = changing(dt), view = az + turn; api.fps = asleep || win.low ? 60 : 400;          // 모니터 주사율 그대로.  졸 때와 배터리로 돌 때만 60
   // 카메라: 크기는 늘 같고, 걸을 때는 카메라가 옆으로 돌아 옆모습이 된다
   const d = VIEW.h / 2 / Math.tan(camera.fov * Math.PI / 360), el = .05, y = VIEW.h / 2 - VIEW.foot;
-  ctl.target.set(0, y, 0); camera.position.set(Math.sin(view) * Math.cos(el) * d, y + Math.sin(el) * d, Math.cos(view) * Math.cos(el) * d); camera.lookAt(ctl.target);
+  peek = THREE.MathUtils.damp(peek, THREE.MathUtils.clamp((win.cx / innerWidth - .5) * -.16, -.10, .10), 4, dt); if (!placeRoom(dt, view, peek, d, el, y)) {
+  ctl.target.set(0, y, 0); camera.position.set(Math.sin(view) * Math.cos(el) * d, y + Math.sin(el) * d, Math.cos(view) * Math.cos(el) * d); camera.lookAt(ctl.target); }
   // 시선: 마우스 커서
   const px = innerHeight / VIEW.h, sit = /S$|E$|^broom$/.test(state.pose) ? .37 : state.pose === 'crouchK' ? .50 : /K$/.test(state.pose) ? .67 : 0, lift = fits.look.hat === 'wizard' ? .24 : top.height() + ({ santa: .10, night: .10 }[fits.look.hat] || 0); { const zy = (VIEW.foot + 1.5 - sit + lift) * px; document.body.style.setProperty('--zy', zy + 'px'); fitIn(zy); } const dx = (win.cx - innerWidth / 2) / px, dy = (innerHeight - (VIEW.foot + 1.4 - sit) * px - win.cy) / px;
-  glow(dt, { mesh: fits.neon.mesh, sleep: asleep, sit: win.perch, music: music.on, phones: music.on && win.hear !== false && !up }); top.live({ dt, view, hat: fits.look.hat, sleep: asleep, vy: up ? win.vy : 0, side: Math.atan2(dx, 1) - az, pace: PACE(state.pose) }); pet(dt, px); ticking(dt); if (talkLeft > 0) talkLeft -= dt; bubble.classList.toggle('on', talkLeft > 0 && !fit.classList.contains('on') && !up);
+  glow(dt, { mesh: fits.neon.mesh, sleep: asleep && !play, sit: win.perch, music: music.on, phones: music.on && win.hear !== false && !up }); top.live({ dt, view, hat: fits.look.hat, sleep: asleep, vy: up ? win.vy : 0, side: Math.atan2(dx, 1) - az, pace: PACE(state.pose) }); pet(dt, px); ticking(dt); if (talkLeft > 0) talkLeft -= dt; bubble.classList.toggle('on', talkLeft > 0 && !fit.classList.contains('on') && !up);
   const a = az + Math.atan2(dx, 1.2), e = Math.atan2(dy, 1.5), k = 1 - THREE.MathUtils.smoothstep(Math.abs(a), 1.5, 2.4);
   look.tx = THREE.MathUtils.clamp(a, -.95, .95) * k; look.ty = -THREE.MathUtils.clamp(e, -.5, .5) * k; desky(state.pose) ? api.setLook(0, .22) : api.setLook(THREE.MathUtils.clamp(a, -.95, .95) * k, -THREE.MathUtils.clamp(e, -.5, .5) * k);
 };
@@ -179,4 +225,4 @@ api.after = () => {                                        // 커서 밑이 캐�
   fitHover = overFit(win.cx, win.cy); if (fitHover) on = true; else if (win.cx >= 0 && win.cy >= 0 && win.cx < innerWidth && win.cy < innerHeight) { gl.readPixels(Math.floor(win.cx * s), Math.floor(canvas.height - 1 - win.cy * s), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pix); on = pix[3] > 128; }
   if (on !== solid) host.solid(solid = on);
 };
-window.mascot = { say, top, timer, task, desk, next, get talking() { return talkLeft; }, set busyFor(v) { busyFor = v; }, set chatIn(v) { chatIn = v; }, fly, get petting() { return petting; }, listen, fits, picker, overFit, dressUp, choose, act, face, music, perform, doze, get win() { return win; }, get mode() { return mode; } };
+window.mascot = { goRoom, leaveRoom, closeRoom, room, fishing, get playing() { return !!play; }, say, top, timer, task, desk, next, get talking() { return talkLeft; }, set busyFor(v) { busyFor = v; }, set chatIn(v) { chatIn = v; }, fly, get petting() { return petting; }, listen, fits, picker, overFit, dressUp, choose, act, face, music, perform, doze, get win() { return win; }, get mode() { return mode; } };

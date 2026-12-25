@@ -23,7 +23,9 @@ npm start
 - 로브나 마법사 모자를 쓰면 가끔 지팡이로 마법을 씁니다 (메뉴의 마법 쓰기로도 가능)
 - 네온 재킷이나 고글을 걸치면 폰 대신 홀로그램 단말기를 봅니다. 평소에는 지도, 노래가 나오면 파형이 뜨고, 고글을 쓰고 졸면 옆에 둔 단말기에 zZ가 뜹니다 (옷 세트 '심야 배달부', 직접 디자인한 옷)
 - 가끔(끼니때는 더 자주) 햄버거를 먹습니다. 다섯 입에 나눠 먹고 두 손을 모읍니다 (메뉴의 햄버거 먹기로도 가능)
-- 기타·폰·지팡이와 손 자세: `viewer/acts.js` / 책상·책·노트북: `viewer/desk.js` / 햄버거: `viewer/burger.js` / 헤드폰·빗자루·눈: `viewer/gear.js` / 머리 위 친구: `viewer/rider.js`, `viewer/doggo.js`, `viewer/papu.js` / 들기·점프·낙하·착지: `viewer/jump.js` / 말풍선 문구: `viewer/talk.js` / 노래 감지: `viewer/music.js` / 창 위치 읽기: `win32.js`
+- 창틀 낚시: 창에 걸터앉아 바탕화면에 사는 물고기와 잡동사니 14종을 낚습니다. 잡은 것은 메뉴의 낚시 도감과 수아 방 어항에 모이고, 큰 놈이 걸리면 끌려 내려가기도 합니다 (기록은 이 PC의 설정 파일에만 저장)
+- 수아 방: 바탕화면에 문을 세우고 들어가 침대에서 자거나, 책·기타·노트북을 하거나, 어항을 봅니다. 창밖 하늘은 지금 시각을 따르고, 방에 있을 때 옷을 고르면 문을 닫고 갈아입습니다
+- 기타·폰·지팡이와 손 자세: `viewer/acts.js` / 책상·책·노트북: `viewer/desk.js` / 햄버거: `viewer/burger.js` / 낚시: `viewer/fish.js`, `viewer/fishlist.js`, `viewer/dex.html` / 방: `viewer/room.js` / 헤드폰·빗자루·눈: `viewer/gear.js` / 머리 위 친구: `viewer/rider.js`, `viewer/doggo.js`, `viewer/papu.js` / 들기·점프·낙하·착지: `viewer/jump.js` / 말풍선 문구: `viewer/talk.js` / 노래 감지: `viewer/music.js` / 창 위치 읽기: `win32.js`
 - 행동 확률과 시간: `viewer/mascot.js`의 `next()`
 - 창 이동, 메뉴, 설정: `main.js`
 - 옷: `viewer/outfits.js`(입히기와 색칠), `viewer/wear-data.js`(종류와 색), `viewer/glasses.js`(안경), `viewer/hat.js`(모자), `viewer/slippers.js`(슬리퍼), `viewer/courier.js`(고글과 단말기), `viewer/wardrobe.html`(옷장 창) / 추가 옷 메시와 텍스처는 `python make_wear.py`가 만든다
