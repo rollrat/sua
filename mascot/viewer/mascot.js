@@ -88,6 +88,9 @@ host.on('poke', () => {
 const fit = document.querySelector('#fit'), pop = document.querySelector('#pop'); let fitLeft = 0, spin = 0, change = null, twirl = false, fitHover = false;
 fit.append(...PRESETS.map(([id, name]) => { const b = document.createElement('button'), i = document.createElement('img'); b.type = 'button'; b.dataset.id = id; i.src = `ui/${id}.png`; i.alt = ''; b.append(i, name); return b; }));
 { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = 'wardrobe'; b.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 13a5 5 0 1 1 7 4.6c-1.4.6-2 1.4-2 3.4L43 33.5a2.5 2.5 0 0 1-1.5 4.5h-35A2.5 2.5 0 0 1 5 33.5L24 21"/></svg>'; b.append('옷장'); fit.append(b); }
+function fitIn(zy) {          // 머리 위에 뜨는 것들이 창이나 모니터 위쪽에서 잘리지 않게, 넘치는 만큼 내린다
+  const over = Math.max(0, (screen.availTop || 0) - screenY) + 6; for (const e of [fit, bubble, clock]) { if (!e.classList.contains('on')) continue; const v = Math.max(0, Math.round(zy + innerHeight * .032 + e.offsetHeight + over - innerHeight)) + 'px'; if (e.style.marginBottom !== '-' + v) e.style.marginBottom = '-' + v; }
+}
 const mark = id => { for (const b of fit.children) b.setAttribute('aria-pressed', b.dataset.id === id); };
 function picker(on) { fitLeft = on ? 7 : 0; fit.classList.toggle('on', on); mark(presetOf(fits.look)); }
 function dressUp(l) {                                      // 많이 바뀌면 한 바퀴 돌면서, 조금 바뀌면 그 자리에서 갈아입는다
@@ -155,7 +158,7 @@ api.before = dt => {
   const d = VIEW.h / 2 / Math.tan(camera.fov * Math.PI / 360), el = .05, y = VIEW.h / 2 - VIEW.foot;
   ctl.target.set(0, y, 0); camera.position.set(Math.sin(view) * Math.cos(el) * d, y + Math.sin(el) * d, Math.cos(view) * Math.cos(el) * d); camera.lookAt(ctl.target);
   // 시선: 마우스 커서
-  const px = innerHeight / VIEW.h, sit = /S$|E$|^broom$/.test(state.pose) ? .37 : state.pose === 'crouchK' ? .50 : /K$/.test(state.pose) ? .67 : 0, lift = fits.look.hat === 'wizard' ? .24 : top.height() + ({ santa: .10, night: .10 }[fits.look.hat] || 0); document.body.style.setProperty('--zy', (VIEW.foot + 1.5 - sit + lift) * px + 'px'); const dx = (win.cx - innerWidth / 2) / px, dy = (innerHeight - (VIEW.foot + 1.4 - sit) * px - win.cy) / px;
+  const px = innerHeight / VIEW.h, sit = /S$|E$|^broom$/.test(state.pose) ? .37 : state.pose === 'crouchK' ? .50 : /K$/.test(state.pose) ? .67 : 0, lift = fits.look.hat === 'wizard' ? .24 : top.height() + ({ santa: .10, night: .10 }[fits.look.hat] || 0); { const zy = (VIEW.foot + 1.5 - sit + lift) * px; document.body.style.setProperty('--zy', zy + 'px'); fitIn(zy); } const dx = (win.cx - innerWidth / 2) / px, dy = (innerHeight - (VIEW.foot + 1.4 - sit) * px - win.cy) / px;
   top.live({ dt, view, hat: fits.look.hat, sleep: asleep, vy: up ? win.vy : 0, side: Math.atan2(dx, 1) - az, pace: PACE(state.pose) }); pet(dt, px); ticking(dt); if (talkLeft > 0) talkLeft -= dt; bubble.classList.toggle('on', talkLeft > 0 && !fit.classList.contains('on') && !up);
   const a = az + Math.atan2(dx, 1.2), e = Math.atan2(dy, 1.5), k = 1 - THREE.MathUtils.smoothstep(Math.abs(a), 1.5, 2.4);
   look.tx = THREE.MathUtils.clamp(a, -.95, .95) * k; look.ty = -THREE.MathUtils.clamp(e, -.5, .5) * k; desky(state.pose) ? api.setLook(0, .22) : api.setLook(THREE.MathUtils.clamp(a, -.95, .95) * k, -THREE.MathUtils.clamp(e, -.5, .5) * k);

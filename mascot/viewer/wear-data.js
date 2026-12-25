@@ -12,7 +12,7 @@ export const FRAME = { black: ['검정', '#26242c'], gold: ['금색', '#c79a4b']
 // 옷장의 한 줄: 무엇을 고르는지, 종류, 그리고 종류마다 고를 수 있는 색
 export const ROWS = [
   { key: 'hat', name: '모자', kinds: [['none', '없음'], ['wizard', '마법사'], ['santa', '산타'], ['night', '수면 모자']], color: 'outerC', colors: l => l.hat === 'wizard' && l.outer === 'none' ? LINING : null },
-  { key: 'hair', name: '머리', kinds: [['A', '생머리'], ['P', '포니테일']] },
+  { key: 'hair', name: '머리', kinds: [['A', '생머리'], ['P', '포니테일'], ['T', '양갈래'], ['R', '땋은 머리'], ['B', '단발'], ['N', '똥머리']] },
   { key: 'glasses', name: '안경', kinds: [['none', '없음'], ['round', '동그란'], ['square', '뿔테'], ['half', '반무테'], ['sun', '선글라스']], color: 'frame', colors: l => l.glasses === 'none' ? null : FRAME },
   { key: 'scarf', name: '목도리', kinds: [['none', '없음'], ['on', '무지'], ['stripe', '줄무늬']], color: l => l.scarf === 'stripe' ? 'stripeC' : 'scarfC', colors: l => ({ on: SCARF, stripe: STRIPE })[l.scarf] || null },
   { key: 'outer', name: '겉옷', kinds: [['none', '없음'], ['robe', '로브']], color: 'outerC', colors: l => l.outer === 'robe' ? LINING : null },

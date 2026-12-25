@@ -28,7 +28,7 @@ const KIND = {
   HairFront: { def: { HAIR: 1, NMAP: 1, DOUBLE: 1 }, u: { uBand: [.735, .745, 0], uRing: [.06, .20, 0], uGl: 0, uShade: [.66, .66, .70], uTh: .02, uW: .34, uCast: .8, uSo: .003 }, line: [.35, .35, .38], w: .0005 },
   Eye: { def: { EYE: 1, DOUBLE: 1 }, u: { uShade: [1, 1, 1], uTh: 0, uW: .1, uCast: .5, uSo: .006 } }
 };
-const kindOf = n => ({ ClothShoes: 'Cloth', ClothInner: 'Cloth', BodyInner: 'Body', BodySleeve: 'Body', HairP: 'Hair', HairPFront: 'HairFront' })[n] || n, hairOf = n => ({ Hair: 'A', HairFront: 'A', HairP: 'P', HairPFront: 'P' })[n], wearOf = n => ({ Cloth: 'uniform', ClothShoes: 'uniform', ClothInner: 'inner', BodyInner: 'inner', BodySleeve: 'uniform' })[n], plain = o => o.name.replace(/_\d+$/, '');          // mesh name -> kind of material, hairstyle and outfit it belongs to (none: always there)
+const kindOf = n => ({ ClothShoes: 'Cloth', ClothInner: 'Cloth', BodyInner: 'Body', BodySleeve: 'Body', })[n] || n.replace(/^Hair[A-Z](?=Front|$)/, 'Hair'), hairOf = n => /^Hair/.test(n) ? n.slice(4).replace('Front', '') || 'A' : undefined, wearOf = n => ({ Cloth: 'uniform', ClothShoes: 'uniform', ClothInner: 'inner', BodyInner: 'inner', BodySleeve: 'uniform' })[n], plain = o => o.name.replace(/_\d+$/, '');          // mesh name -> kind of material, hairstyle and outfit it belongs to (none: always there)
 const mats = {}, outlines = [], worn = [], haired = [], { outfits, wear: WEAR, hair: HAIR1 } = document.documentElement.dataset, BOTH = outfits === 'both', HAIRS = !!HAIR1;          // <html data-outfits="both">: the model holds the body-check outfit too; <html data-hair="A">: it holds both hairstyles, long hair (A) and ponytail (P), and this one is shown first
 function mk(kind, tex, extra = {}) {
   const k = KIND[kind], u = { ...G, tB: { value: tex.b }, tN: { value: tex.n }, tO: { value: tex.o }, uNs: { value: kind.startsWith('Hair') ? .9 : 1 }, uAlpha: { value: 1 } };
@@ -40,18 +40,23 @@ const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64).rotateX(-Math.PI /
 const seat = new THREE.Group(), seatMat = new THREE.ShaderMaterial({ uniforms: { ...G, uBg: { value: BG }, uFl: { value: FL } }, vertexShader: SEAT_VERT, fragmentShader: SEAT_FRAG }); scene.add(seat);
 
 // ---------------------------------------------------------------- load
-let vrm, bones = {}, rest = {}, restW = {}, POSE = {}, CLIP = {}, faceMeshes = [], names = []; const state = { expr: {}, target: {}, pose: 'idle', wear: BOTH && (Q.get('wear') || WEAR) === 'inner' ? 'inner' : 'uniform', hair: HAIRS && (Q.get('hair') || HAIR1).toUpperCase() === 'P' ? 'P' : 'A', blink: true, turn: false, follow: true, outline: true, mode: 0, gaze: !Q.has('shot') };
+let vrm, bones = {}, rest = {}, restW = {}, POSE = {}, CLIP = {}, faceMeshes = [], names = []; const state = { expr: {}, target: {}, pose: 'idle', wear: BOTH && (Q.get('wear') || WEAR) === 'inner' ? 'inner' : 'uniform', hair: HAIRS && (Q.get('hair') || HAIR1).toUpperCase() || 'A', blink: true, turn: false, follow: true, outline: true, mode: 0, gaze: !Q.has('shot') };
 const say = (t, k) => { $('#msg').textContent = t; if (k !== undefined) $('#bar i').style.width = (k * 100).toFixed(1) + '%'; };
 const SIZE = 21.10e6;                     // size of model.json, used when the server sends no length (split_web.py keeps it up to date)
-function unpack({ gltf, bin }) {          // model.json: the glTF description plus its geometry as base64; the textures lie beside it in tex/
-  const s = new TextEncoder().encode(JSON.stringify(gltf)), a = (s.length + 3) & ~3, d = atob(bin), out = new Uint8Array(28 + a + d.length), v = new DataView(out.buffer); out.fill(32, 20, 20 + a); out.set(s, 20);
+function graft(m, h) {          // hair.json (make_hair.py): more hairstyles, numbered on from the end of model.json; they share its textures, skeleton and colliders
+  const { gltf: g } = m, x = h.gltf, [n, len] = x.base; for (const k in n) if (g[k].length !== n[k]) throw new Error('hair.json: ' + k); for (const k of ['bufferViews', 'accessors', 'meshes', 'materials', 'nodes']) g[k].push(...x[k]);
+  const [head, kids] = x.head, s = g.skins[0]; g.nodes[head].children.push(...kids); g.scenes[0].nodes.push(...x.roots); s.joints.push(...x.joints); s.inverseBindMatrices = x.ibm; g.extensions.VRMC_springBone.springs.push(...x.springs); Object.assign(g.nodes.find(o => o.extras?.poses).extras.hair, x.hair);
+  const a = atob(m.bin), pad = -len & 3; m.bin = null; return { gltf: g, raw: [a, '\0'.repeat(pad), atob(h.bin)].join('') };
+}
+function unpack({ gltf, bin, raw }) {          // model.json: the glTF description plus its geometry as base64; the textures lie beside it in tex/
+  const s = new TextEncoder().encode(JSON.stringify(gltf)), a = (s.length + 3) & ~3, d = raw ?? atob(bin), out = new Uint8Array(28 + a + d.length), v = new DataView(out.buffer); out.fill(32, 20, 20 + a); out.set(s, 20);
   for (const [i, x] of [0x46546C67, 2, out.length, a, 0x4E4F534A].entries()) v.setUint32(i * 4, x, true); v.setUint32(20 + a, d.length, true); v.setUint32(24 + a, 0x004E4942, true); for (let i = 0; i < d.length; i++) out[28 + a + i] = d.charCodeAt(i); return out.buffer;
 }
 async function fetchModel(url, tell = () => {}) {
   const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p, { autoUpdateHumanBones: false })); loader.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'plain-images' }; });      // decode through <img>
-  const res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status); const total = +(res.headers.get('content-length') || 0) || 0, rd = res.body.getReader(), parts = []; let n = 0;
+  const more = HAIRS && url.endsWith('.json') ? fetch('hair.json').then(r => r.json()) : null, res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status); const total = +(res.headers.get('content-length') || 0) || 0, rd = res.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; tell(n, total); }
-  const raw = new Blob(parts), gltf = await loader.parseAsync(url.endsWith('.json') ? unpack(JSON.parse(await raw.text())) : await raw.arrayBuffer(), ''), T = i => gltf.parser.getDependency('texture', i), M = {};
+  const raw = new Blob(parts), gltf = await loader.parseAsync(url.endsWith('.json') ? unpack(HAIRS ? graft(JSON.parse(await raw.text()), await more) : JSON.parse(await raw.text())) : await raw.arrayBuffer(), ''), T = i => gltf.parser.getDependency('texture', i), M = {};
   for (const m of gltf.parser.json.materials) {
     const k = m.name.replace('M_', ''), t = { b: await T(m.pbrMetallicRoughness.baseColorTexture.index), n: m.normalTexture ? await T(m.normalTexture.index) : null, o: await T(m.occlusionTexture.index) };
     for (const x of Object.values(t)) if (x) { x.colorSpace = THREE.NoColorSpace; x.anisotropy = 8; x.needsUpdate = true; }
@@ -205,7 +210,7 @@ function loop(ms) { if (ms - last < 1000 / (api.fps || 60) - 3) { requestAnimati
 const UI = [
   ['시점', 'view', [['full', '전신'], ['bust', '상반신'], ['face', '얼굴'], ['back', '뒷모습']]],
   ...(BOTH ? [['옷', 'wear', [['uniform', '교복'], ['inner', '나시·속바지']]]] : []),
-  ...(HAIRS ? [['머리', 'hair', [['A', '긴 생머리'], ['P', '포니테일']]]] : []),
+  ...(HAIRS ? [['머리', 'hair', [['A', '긴 생머리'], ['P', '포니테일'], ['T', '양갈래'], ['R', '땋은 양갈래'], ['B', '단발'], ['N', '낮은 똥머리']]]] : []),
   ['표정', 'expr', [['', '기본'], ['smile', '미소'], ['happy', '기쁨'], ['laugh', '활짝'], ['shy', '부끄러움'], ['smug', '우쭐'], ['pout', '삐짐'], ['deadpan', '시큰둥'], ['angry', '화남'], ['sad', '슬픔'], ['troubled', '당황'], ['surprised', '놀람'], ['relaxed', '나른함'], ['winkLeft', '윙크']]],
   ['입', 'mouth', [['aa', '아'], ['ih', '이'], ['ou', '우'], ['ee', '에'], ['oh', '오']]],
   ['자세', 'pose', [['idle', '서 있기'], ['tpose', 'T 포즈'], ...STILLS]],

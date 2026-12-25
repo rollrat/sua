@@ -25,6 +25,7 @@ npm start
 - 행동 확률과 시간: `viewer/mascot.js`의 `next()`
 - 창 이동, 메뉴, 설정: `main.js`
 - 옷: `viewer/outfits.js`(입히기와 색칠), `viewer/wear-data.js`(종류와 색), `viewer/glasses.js`(안경), `viewer/hat.js`(모자), `viewer/slippers.js`(슬리퍼), `viewer/wardrobe.html`(옷장 창) / 추가 옷 메시와 텍스처는 `python make_wear.py`가 만든다
+- 머리: 긴 생머리, 포니테일, 양갈래, 땋은 양갈래, 단발, 낮은 똥머리. 뒤의 네 가지는 `python make_hair.py`가 원래 두 머리의 메시와 텍스처를 재료로 `viewer/hair.json`에 만들고, `viewer/app.js`가 모델을 읽을 때 이어 붙임
 
 노래 감지는 PC에서 나는 소리의 크기 변화만 계산하고, 창에 걸터앉을 때는 창의 위치만 읽습니다. 둘 다 저장하거나 보내지 않습니다.
 
