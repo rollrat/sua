@@ -11,6 +11,7 @@ import { room, placeRoom, makeLie, stockTank, BED } from './room.js';
 import { makePad, glow } from './courier.js';
 import { makeBurger, MEAL } from './burger.js';
 import { makeFx, liveFx, SIGN } from './fx.js';
+import { liveSky } from './sky.js';
 import { motion } from './jump.js';
 import * as top from './rider.js';
 import { hello, chat, REST, PET, OUTFIT, pick } from './talk.js';
@@ -241,7 +242,7 @@ api.before = dt => {
   ctl.target.set(0, y, 0); camera.position.set(Math.sin(view) * Math.cos(el) * d, y + Math.sin(el) * d, Math.cos(view) * Math.cos(el) * d); camera.lookAt(ctl.target); }
   // 시선: 마우스 커서
   const px = innerHeight / VIEW.h, sit = /S$|E$|^broom$/.test(state.pose) ? .37 : /^(crouch|fix)K$/.test(state.pose) ? .50 : /K$/.test(state.pose) ? .67 : 0, lift = fits.look.hat === 'wizard' ? .24 : top.height() + ({ starhat: .24, foxmask: .06, scout: .05, santa: .10, night: .10, pom: .12, bunny: .16, bear: .06 }[fits.look.hat] || 0); { const zy = (VIEW.foot + 1.5 - sit + lift) * px; document.body.style.setProperty('--zy', zy + 'px'); fitIn(zy); } const dx = (win.cx - innerWidth / 2) / px, dy = (innerHeight - (VIEW.foot + 1.4 - sit) * px - win.cy) / px;
-  if (fits.sky.mesh) fits.sky.mesh.material.uniforms.uT.value += dt; liveFx({ dt, outer: fits.look.outer, pose: state.pose, view, sleep: asleep, sit: win.perch, vy: up ? win.vy : 0, music: music.on });
+  liveSky({ dt, on: fits.look.outer === 'star', pick: fits.look.skyC, hour: api.hour, view, pose: state.pose, sit: win.perch, sleep: asleep }); liveFx({ dt, outer: fits.look.outer, pose: state.pose, view, sleep: asleep, sit: win.perch, vy: up ? win.vy : 0, music: music.on });
   fits.settle(); liveHat({ kind: fits.look.hat, dt, sleep: asleep, vy: up ? win.vy : 0, jump: up, pace: PACE(state.pose), music: music.on });
   glow(dt, { mesh: fits.neon.mesh, sleep: asleep, sit: win.perch, music: music.on, phones: music.on && win.hear !== false && !up }); top.live({ dt, view, hat: fits.look.hat, sleep: asleep, vy: up ? win.vy : 0, side: Math.atan2(dx, 1) - az, pace: PACE(state.pose) }); pet(dt, px); ticking(dt); if (talkLeft > 0) talkLeft -= dt; bubble.classList.toggle('on', talkLeft > 0 && !fit.classList.contains('on') && !up);
   const a = az + Math.atan2(dx, 1.2), e = Math.atan2(dy, 1.5), k = 1 - THREE.MathUtils.smoothstep(Math.abs(a), 1.5, 2.4);

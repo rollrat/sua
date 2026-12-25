@@ -4,7 +4,7 @@ const host = window.host, el = (tag, o = {}, ...kids) => { const e = Object.assi
 let look; try { look = clean(JSON.parse(new URLSearchParams(location.search).get('look'))); } catch { look = clean({}); }
 const send = l => { look = clean(l); host.look(look); draw(); }, press = (b, on) => { b.setAttribute('aria-pressed', on); return b; };
 const DICE = '<svg viewBox="0 0 48 100" fill="none" stroke="currentColor" stroke-width="3"><rect x="7" y="33" width="34" height="34" rx="7"/><g fill="currentColor" stroke="none"><circle cx="17" cy="43" r="3"/><circle cx="31" cy="43" r="3"/><circle cx="24" cy="50" r="3"/><circle cx="17" cy="57" r="3"/><circle cx="31" cy="57" r="3"/></g></svg>';
-function swatch(key, c) { const col = c[1] ? (key === 'skirt' || key === 'stripeC' ? c[1] + ',' + c[2] : c[1]) : NATIVE[key], [a, b] = col.split(','); return b ? `repeating-linear-gradient(90deg,${a} 0 5px,${b} 5px 7px)` : a; }
+function swatch(key, c) { if (key === 'skyC') return c[1]; const col = c[1] ? (key === 'skirt' || key === 'stripeC' ? c[1] + ',' + c[2] : c[1]) : NATIVE[key], [a, b] = col.split(','); return b ? `repeating-linear-gradient(90deg,${a} 0 5px,${b} 5px 7px)` : a; }
 function draw() {
   const at = document.activeElement?.dataset?.id, set = presetOf(look);
   const dice = el('button', { type: 'button', onclick: () => send(random(look)) }); dice.innerHTML = DICE; dice.append('랜덤'); dice.dataset.id = 'random';
