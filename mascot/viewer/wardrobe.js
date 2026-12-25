@@ -9,7 +9,7 @@ function draw() {
   const at = document.activeElement?.dataset?.id, set = presetOf(look);
   const dice = el('button', { type: 'button', onclick: () => send(random(look)) }); dice.innerHTML = DICE; dice.append('랜덤'); dice.dataset.id = 'random';
   document.querySelector('#sets').replaceChildren(...PRESETS.map(([id, name, l]) => { const b = press(el('button', { type: 'button', onclick: () => send({ ...l, ...keep(look) }) }, el('img', { src: `ui/${id}.png`, alt: '' }), name), id === set); b.dataset.id = 'set-' + id; return b; }), dice);
-  document.querySelector('#rows').replaceChildren(...ROWS.map(r => {
+  document.querySelector('#rows').replaceChildren(...ROWS.filter(r => !r.when || r.when(look)).map(r => {
     const o = el('div', { className: 'o' }), C = r.color && r.colors(look), key = typeof r.color === 'function' ? r.color(look) : r.color;
     if (r.kinds) o.append(el('div', { className: 'k' }, ...r.kinds.map(([v, n]) => { const b = press(el('button', { type: 'button', onclick: () => send({ ...look, [r.key]: v }) }, v === 'none' ? el('span', { className: 'no' }) : el('img', { src: `ui/${r.key}-${v}.png`, alt: '' }), n), look[r.key] === v); b.dataset.id = r.key + v; return b; })));
     if (C) o.append(el('div', { className: 'c' }, ...Object.entries(C).map(([v, c]) => { const b = press(el('button', { type: 'button', title: c[0], ariaLabel: `${r.name} ${c[0]}`, onclick: () => send({ ...look, [key]: v }) }), look[key] === v); b.style.background = swatch(key, c); b.dataset.id = key + v; return b; })));

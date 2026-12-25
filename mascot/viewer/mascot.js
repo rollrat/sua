@@ -5,6 +5,7 @@ import { makePhones, headphones, snowdrift, makeBroom, broom } from './gear.js';
 import { props } from './acts.js';
 import { listen } from './music.js';
 import { makeDesk } from './desk.js';
+import { makePad, glow } from './courier.js';
 import { motion } from './jump.js';
 import * as top from './rider.js';
 import { hello, chat, REST, PET, OUTFIT, pick } from './talk.js';
@@ -27,7 +28,7 @@ function act(pose, sec, dir = 0) {                         // dir: 걷는 방향
   mode = dir ? 'walk' : pose === 'idle' || pose === 'sitE' ? 'idle' : 'act'; api.pose(pose); left = sec; azT = desky(pose) ? .42 : -dir * WALK_AZ;
   host.walk(going = dir * (api.clips[pose]?.belt || 0) * Math.sin(WALK_AZ));
 }
-const rest = sec => act(win.perch ? 'sitE' : 'idle', sec), guitar = sec => { act(win.perch ? 'guitarS' : 'guitarK', sec); face('smile', 6); }, phone = sec => act(win.perch ? 'phoneS' : 'phone', sec);
+const rest = sec => act(win.perch ? 'sitE' : 'idle', sec), guitar = sec => { act(win.perch ? 'guitarS' : 'guitarK', sec); face('smile', 6); }, pad = sec => { act(win.perch ? 'padS' : 'pad', sec); face(pick(['', 'smile', 'smug']), 4); }, courier = () => fits.look.outer === 'jacket' || fits.look.glasses === 'visor', phone = sec => courier() ? pad(sec) : act(win.perch ? 'phoneS' : 'phone', sec);          // 배달부 차림이면 폰 대신 단말기를 본다
 const desk = (sec, what = pick(['study', 'laptop', 'read'])) => { act(DESK[what][+win.perch], sec); face(pick(['', 'relaxed', 'smile']), 5); };
 const PACE = p => p === 'walk' ? [2 / api.clips.walk.dur, .011] : p === 'run_loop' ? [2 / api.clips.run_loop.dur, .026] : /^(dance|d_)/.test(p) ? [2, .018] : [0, 0];          // 머리 위 친구가 발걸음에 맞춰 튀는 빠르기와 높이
 const magical = () => fits.look.outer === 'robe' || fits.look.hat === 'wizard', spell = sec => { act(win.perch ? 'spellS' : 'spell', sec); face('smug', 5); };
@@ -56,6 +57,7 @@ function ticking(dt) {
 function next() {
   if (win.dress) { if (mode !== 'idle') return rest(5); left = 3; return; }          // 옷장이 열려 있으면 얌전히 서 있는다
   if (task.on === 'study') return desk(rand(240, 420));
+  if (music.on && win.auto && courier() && Math.random() < .35) return pad(rand(15, 25));
   if (music.on && win.auto) { if (win.perch || Math.random() < .6) return guitar(rand(25, 40)); const d = pick(DANCES); act(d, lengthOf(d) * 3); return face('happy', 8); }
   if (mode !== 'idle') return rest(rand(6, 16));
   if (!win.auto) { left = 5; return; }
@@ -121,7 +123,7 @@ function pet(dt, px) {                                     // 머리 위에서 �
 const up3 = () => win.held || win.air || mode === 'fly';
 function perform(pose) {
   if (pose === 'broom') return fly(40); if (mode === 'fly') { pending = pose; return host.land(); }
-  if (pose === 'guitar') return guitar(60); if (pose === 'phone') return phone(30); if (DESK[pose]) return desk(90, pose); if (pose === 'spell') return spell(16); if (pose === 'sleep') return doze(true); if (pose === 'climb') return host.climb(); if (pose === 'idle') return rest(8);
+  if (pose === 'guitar') return guitar(60); if (pose === 'phone') return act(win.perch ? 'phoneS' : 'phone', 30); if (pose === 'pad') return pad(30); if (DESK[pose]) return desk(90, pose); if (pose === 'spell') return spell(16); if (pose === 'sleep') return doze(true); if (pose === 'climb') return host.climb(); if (pose === 'idle') return rest(8);
   if (win.perch) { pending = pose; return host.down(); }          // 서서 하는 동작은 내려가서 한다
   /^(walk|run_loop)$/.test(pose) ? act(pose, 6, win.edge ? -win.edge : pick([-1, 1])) : act(pose, /^(crouchK|kneel)$/.test(pose) ? 90 : api.clips[pose].loop ? 30 : 20);
 }
@@ -135,7 +137,7 @@ addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); host.size(
 addEventListener('contextmenu', e => { e.preventDefault(); host.menu(); });
 
 api.before = dt => {
-  if (!ready) { props.broom = makeBroom(); makeDesk(); setup(); makePhones(); ready = true; startLook(); prepare().catch(e => console.error('옷을 불러오지 못함: ' + e)); }
+  if (!ready) { props.broom = makeBroom(); makeDesk(); props.pad = makePad(); setup(); makePhones(); ready = true; startLook(); prepare().catch(e => console.error('옷을 불러오지 못함: ' + e)); }
   const up = win.held || win.air; headphones(music.on && win.hear !== false && !up, dt, fits.look.hat !== 'none');
   if (win.fly && !up) { if (mode !== 'fly') { picker(false); asleep = false; host.walk(0); api.pose('broom'); mode = 'fly'; face('happy', 5); } broom.dir = win.fly; azT = -win.fly * .55; going = 0; broom.on = true; } else { broom.on = false; if (mode === 'fly' && !up) rest(rand(4, 8)); } api.wind.set(broom.on ? -broom.dir * 1.1 : 0, broom.on ? .25 : 0, broom.on ? -.35 : 0);
   if (up && !wasUp) { picker(false); asleep = false; act('air', 1e9); face(win.hop ? 'smile' : 'surprised', win.hop ? 2 : 1.6); if (win.held) motion.py = THREE.MathUtils.clamp((innerHeight - win.cy) / innerHeight * VIEW.h - VIEW.foot, .7, 1.4); }
@@ -159,7 +161,7 @@ api.before = dt => {
   ctl.target.set(0, y, 0); camera.position.set(Math.sin(view) * Math.cos(el) * d, y + Math.sin(el) * d, Math.cos(view) * Math.cos(el) * d); camera.lookAt(ctl.target);
   // 시선: 마우스 커서
   const px = innerHeight / VIEW.h, sit = /S$|E$|^broom$/.test(state.pose) ? .37 : state.pose === 'crouchK' ? .50 : /K$/.test(state.pose) ? .67 : 0, lift = fits.look.hat === 'wizard' ? .24 : top.height() + ({ santa: .10, night: .10 }[fits.look.hat] || 0); { const zy = (VIEW.foot + 1.5 - sit + lift) * px; document.body.style.setProperty('--zy', zy + 'px'); fitIn(zy); } const dx = (win.cx - innerWidth / 2) / px, dy = (innerHeight - (VIEW.foot + 1.4 - sit) * px - win.cy) / px;
-  top.live({ dt, view, hat: fits.look.hat, sleep: asleep, vy: up ? win.vy : 0, side: Math.atan2(dx, 1) - az, pace: PACE(state.pose) }); pet(dt, px); ticking(dt); if (talkLeft > 0) talkLeft -= dt; bubble.classList.toggle('on', talkLeft > 0 && !fit.classList.contains('on') && !up);
+  glow(dt, { mesh: fits.neon.mesh, sleep: asleep, sit: win.perch, music: music.on, phones: music.on && win.hear !== false && !up }); top.live({ dt, view, hat: fits.look.hat, sleep: asleep, vy: up ? win.vy : 0, side: Math.atan2(dx, 1) - az, pace: PACE(state.pose) }); pet(dt, px); ticking(dt); if (talkLeft > 0) talkLeft -= dt; bubble.classList.toggle('on', talkLeft > 0 && !fit.classList.contains('on') && !up);
   const a = az + Math.atan2(dx, 1.2), e = Math.atan2(dy, 1.5), k = 1 - THREE.MathUtils.smoothstep(Math.abs(a), 1.5, 2.4);
   look.tx = THREE.MathUtils.clamp(a, -.95, .95) * k; look.ty = -THREE.MathUtils.clamp(e, -.5, .5) * k; desky(state.pose) ? api.setLook(0, .22) : api.setLook(THREE.MathUtils.clamp(a, -.95, .95) * k, -THREE.MathUtils.clamp(e, -.5, .5) * k);
 };

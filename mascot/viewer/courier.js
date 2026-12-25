@@ -1,0 +1,44 @@
+// 심야 배달부의 고글·통신기와 홀로그램 배달 단말기
+import { api } from './app.js';
+import { part, toon, props, DO, POSES, KIND, arm, handRot, fingers, SEAT } from './acts.js';
+const { THREE } = api, V = (x, y, z) => new THREE.Vector3(x, y, z), LIME = new THREE.Color(.78, 1, .22), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+const lit = hex => { const m = toon(hex); m.fragmentShader = 'uniform vec3 uCol; void main() { gl_FragColor = vec4(uCol, 1.); }'; return m; };
+function belt(a0, a1, y0, y1, rx, rz, d, n = 48) {          // 머리를 두르는 휜 띠 (a = 0: 앞)
+  const P = [], I = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, s = Math.sin(a), c = Math.cos(a); for (const [r, y] of [[0, y0], [d, y0], [d, y1], [0, y1], [0, y0]]) P.push((rx + r) * s, y, (rz + r) * c); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const a = i * 5 + j; I.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); } let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g = g.toNonIndexed(); g.computeVertexNormals(); return g;
+}
+let head = null, strap, comm; export function visor(on, hat) {          // 모자를 쓰면 고글은 벗고 통신기만 남긴다
+  if (!head) { if (!on) return; head = new THREE.Group(); strap = new THREE.Group(); head.add(strap); api.bones.Head.add(head); head.position.set(0, .158, .012); head.rotation.x = -.16; head.scale.set(.95, .92, .97); const dark = toon('#30323d'), pale = toon('#c3c9d6'), orange = toon('#f08a3c');
+    part(strap, belt(1.05, 2 * Math.PI - 1.05, -.012, .012, .119, .124, .004), dark); part(strap, belt(-1.12, 1.12, .019, .026, .120, .127, .010), pale); part(strap, belt(-1.12, 1.12, -.027, -.020, .120, .127, .010), pale);
+    const lens = new THREE.Mesh(belt(-1.08, 1.08, -.021, .020, .121, .128, .006), new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { uC: { value: LIME } }, vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform vec3 uC; varying vec3 vP; void main() { float s = step(.55, fract((vP.x + vP.y * .8) * 9.)); gl_FragColor = vec4(mix(uC * .75, vec3(.95, 1., .80), s * .55), .66); }' })); lens.renderOrder = 7; lens.frustumCulled = false; strap.add(lens); api.outlines.push(lens);
+    for (const s of [1, -1]) part(strap, box(.012, .056, .034), dark, [s * .119, 0, .050]);
+    const c = comm = new THREE.Group(); c.position.set(.121, -.072, -.012); head.add(c); part(c, new THREE.CylinderGeometry(.024, .027, .016, 24).rotateZ(-Math.PI / 2), dark); part(c, new THREE.TorusGeometry(.017, .0028, 8, 24).rotateY(Math.PI / 2), lit('#c7ff38'), [.009, 0, 0], false); part(c, new THREE.CylinderGeometry(.0022, .003, .085, 8), pale, [.002, .058, -.012]); part(c, new THREE.SphereGeometry(.0055, 12, 10), orange, [.002, .102, -.012]); }          // 귀의 통신기
+  head.visible = on; strap.visible = !hat;
+}
+// 매 프레임: 빛은 숨 쉬듯 밝아졌다 어두워지고, 졸면 은은해진다.  헤드폰을 쓰면 통신기는 숨긴다
+let clock = 0, calm = 0, nap = null; export function glow(dt, { mesh, sleep, music, phones, sit }) {
+  clock += dt; calm += ((sleep ? 1 : 0) - calm) * Math.min(1, dt * 1.5); if (mesh) { const b = .5 + .5 * Math.sin(clock * (music ? 4.2 : 1.7)); mesh.material.uniforms.uK.value = (.66 + .34 * b) * (1 - calm) + (.10 + .16 * b) * calm; } if (comm) comm.visible = !phones; const g = props.pad; if (g) { const u = g.userData.holo.material.uniforms; u.uT.value = clock; u.uM.value = music ? 1 : 0; }
+  const on = sleep && !!head?.visible; if (on && !nap) { nap = makePad(); api.scene.add(nap); nap.rotation.set(0, -.35, 0); nap.userData.holo.material.uniforms.uM.value = 2; }          // 졸 때는 옆에 내려놓은 단말기에 zZ가 뜬다
+  if (nap) { nap.visible = on; nap.position.set(.36, (sit ? SEAT : 0) + .008, sit ? -.02 : .06); nap.userData.holo.material.uniforms.uT.value = clock; }
+}
+export function makePad() {
+  const g = new THREE.Group(), dark = toon('#30323d'), pale = toon('#c3c9d6'), orange = toon('#f08a3c'); part(g, box(.078, .014, .128), dark); part(g, box(.066, .003, .096), lit('#26351a'), [0, .0085, -.006], false); part(g, box(.084, .010, .018), pale, [0, .001, .060]); part(g, box(.084, .010, .012), pale, [0, .001, -.064]); part(g, box(.018, .004, .007), orange, [.022, .008, .060], false); part(g, new THREE.TorusGeometry(.018, .0022, 8, 28).rotateX(Math.PI / 2), lit('#c7ff38'), [0, .0105, -.006], false);
+  const holo = new THREE.Mesh(new THREE.PlaneGeometry(.250, .180), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uM: { value: 0 } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 vU; uniform float uT, uM;
+float zed(vec2 p, float s) { p /= s; float seg3 = min(max(abs(p.y - 1.) - .13, abs(p.x) - .75), max(abs(p.y + 1.) - .13, abs(p.x) - .75)); return min(seg3, max(abs(p.x * .8 - p.y * .52) - .13, abs(p.y) - 1.)) * s; }          // 글자 Z
+float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.)); }
+void main() { vec2 p = vec2(vU.x * 1.39, vU.y); vec2 e = min(p, vec2(1.39, 1.) - p); float a = .20, L = 0., O = 0.; if (e.x + e.y < .10) discard; L = max(L, 1. - smoothstep(.010, .018, min(min(e.x, e.y), (e.x + e.y - .10) * .7)));
+  if (uM > .5) { float d = 9.; if (uM < 1.5) { float i = floor(p.x * 14.), h = .10 + .30 * abs(sin(i * 1.7 + uT * 6.) * sin(i * .63 - uT * 3.7)); d = max(abs(fract(p.x * 14.) - .5) / 14. - .022, abs(p.y - .5) - h); if (e.x < .12) d = 9.; } else for (int i = 0; i < 3; i++) { float f = float(i), k = .5 + .5 * sin(uT * 1.6 - f * 1.1); if (k > .12) d = min(d, zed(p - vec2(.36 + f * .32, .34 + f * .16), .085 + f * .03)); }
+    L = max(L, 1. - smoothstep(.0, .008, d)); a *= .86 + .14 * sin(vU.y * 210. - uT * 5.); gl_FragColor = vec4(mix(vec3(.50, .85, .30), vec3(.80, 1., .30), L), max(a, L * .95)); return; }
+  vec2 c = fract(p * vec2(5.2, 5.6)), id = floor(p * vec2(5.2, 5.6)); float h = fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5); vec2 q = min(c, 1. - c); if (h > .30 && min(q.x, q.y) > .12) a += .10 + .22 * h;          // 건물
+  vec2 P[5]; P[0] = vec2(.19, .18); P[1] = vec2(.577, .18); P[2] = vec2(.577, .536); P[3] = vec2(.962, .536); P[4] = vec2(.962, .80); float d = 9., len = 0., run = fract(uT * .28) * 1.365; vec2 at = P[0]; for (int i = 0; i < 4; i++) { d = min(d, seg(p, P[i], P[i + 1])); float s = length(P[i + 1] - P[i]); if (run >= len && run < len + s) at = mix(P[i], P[i + 1], (run - len) / s); len += s; }
+  L = max(L, 1. - smoothstep(.014, .024, d)); O = 1. - smoothstep(.034, .044, length(p - at)); vec2 m = p - P[4]; float pin = min(abs(length(m) - .050 - .018 * sin(uT * 3.)), length(m) - .012); O = max(O, 1. - smoothstep(.008, .016, pin));
+  a *= .86 + .14 * sin(vU.y * 210. - uT * 5.); vec3 k = mix(vec3(.50, .85, .30), vec3(.80, 1., .30), L); gl_FragColor = vec4(mix(k, vec3(1., .62, .22), O), max(a, max(L * .95, O))); }` })); holo.position.set(0, .125, -.020); holo.rotation.x = -.18; holo.renderOrder = 8; holo.frustumCulled = false; g.add(holo); api.outlines.push(holo);
+  const ray = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying float vY; void main() { vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * mix(.030, .240, uv.y), .012 + uv.y * .026, -.010, 1.); }', fragmentShader: 'varying float vY; void main() { gl_FragColor = vec4(.78, 1., .22, .34 * (1. - vY * .6)); }' })); ray.renderOrder = 7; ray.frustumCulled = false; g.add(ray); api.outlines.push(ray);
+  g.userData.holo = holo; g.position.set(.105, -.055, .270); g.rotation.set(.12, -.10, 0); api.bones.UpperChest.add(g); return g;
+}
+KIND.pad = KIND.padS = 'pad'; POSES.push(['pad', 'stand'], ['padS', 'sit']);
+DO.pad = (t, w) => {          // 왼손에 받쳐 들고 오른손 검지로 지도를 짚는다
+  const g = props.pad; g.updateWorldMatrix(true, true); const m = g.matrixWorld, q = g.getWorldQuaternion(new THREE.Quaternion()), d = (x, y, z) => V(x, y, z).applyQuaternion(q).normalize(), s = Math.sin(t * 1.3);
+  { const f = d(-.35, .05, 1), p = d(0, 1, 0), c = V(.006, -.007, .000).applyMatrix4(m); arm(true, c.addScaledVector(f, -.082).addScaledVector(p, -.030), handRot(true, f, p), V(.7, -1, -.4), w); fingers(true, [[.04, .06, .05], [.02, .05, .05], [.02, .05, .05], [.04, .06, .05]], [.1, .1, .1], w); }
+  { const f = d(.62, .30, .30), p = d(.2, -.5, -.9), c = V(-.075 + .020 * s, .120 + .022 * Math.sin(t * .9), .030).applyMatrix4(m); arm(false, c.addScaledVector(f, -.165), handRot(false, f, p), V(-.9, -1, -.2), w); fingers(false, [[.05, .1, .05], [1.1, 1.3, .9], [1.2, 1.3, .9], [1.2, 1.3, .9]], [.5, .5, .4], w); }
+};

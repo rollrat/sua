@@ -5,9 +5,11 @@ import { glasses } from './glasses.js';
 import { hat } from './hat.js';
 import { slippers } from './slippers.js';
 import { ride } from './rider.js';
+import { VERT } from './shaders.js';
+import { visor } from './courier.js';
 const { THREE } = api, bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, ints = s => new Uint32Array(bytes(s)); export let look = { ...BASE };
 export const start = l => { look = clean(l); };
-let W, tex, ctx, orig, ids, map, geo = {}, extra = [], sleeve = [], painted = '';
+export const neon = { mesh: null, t: 0, dim: 1 }; let W, tex, ctx, orig, ids, map, geo = {}, extra = [], sleeve = [], painted = '';
 const image = async url => { const i = new Image(); i.src = url; await i.decode(); return i; };
 export async function prepare() {
   const [w, id, mp] = await Promise.all([fetch('wear.json').then(r => r.json()), image('tex/T_Wear_Id.png'), image('tex/T_Wear_Map.jpg')]), found = {}; api.scene.traverse(o => { if (o.isSkinnedMesh && o.name) found[o.name.replace(/_\d+$/, '')] ??= o; });
@@ -18,21 +20,24 @@ export async function prepare() {
   const g = geo.extra = new THREE.BufferGeometry(), set = (n, T, k) => g.setAttribute(n, new THREE.BufferAttribute(new T(bytes(w[n])), k)); set('position', Float32Array, 3); set('normal', Float32Array, 3); set('uv', Float32Array, 2); set('tangent', Float32Array, 4); set('skinIndex', Uint16Array, 4); set('skinWeight', Float32Array, 4);
   g.setAttribute('_outline', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1)); g.setIndex(new THREE.BufferAttribute(ints(w.extra.scarf), 1));
   const o = new THREE.SkinnedMesh(g, C.material); o.name = 'Cloth'; o.position.copy(C.position); o.quaternion.copy(C.quaternion); o.scale.copy(C.scale); C.parent.add(o); o.bind(C.skeleton, C.bindMatrix); const n = api.outlines.length; api.dress(o, { tex: { b: tex, n: C.material.uniforms.tN.value, o: C.material.uniforms.tO.value } }); extra = [o, ...api.outlines.slice(n)];
+  { const e = new THREE.BufferGeometry(); for (const a in g.attributes) e.setAttribute(a, g.attributes[a]); geo.neon = e; const m = neon.mesh = new THREE.SkinnedMesh(e, new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(.78, 1, .22) }, uK: { value: 1 } }, vertexShader: VERT, fragmentShader: 'uniform vec3 uC; uniform float uK; void main() { gl_FragColor = vec4(mix(uC * .42, uC + .12, uK), 1.); }', side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = 3.6; m.position.copy(C.position); m.quaternion.copy(C.quaternion); m.scale.copy(C.scale); C.parent.add(m); m.bind(C.skeleton, C.bindMatrix); api.outlines.push(m); }
   if (found.BodySleeve) sleeve = [found.BodySleeve, ...api.outlines.filter(l => l.geometry === found.BodySleeve.geometry)];
   for (const k of ['Cloth', 'ClothShoes', 'Body', 'extra']) for (const p in w[k]) w[k][p] = ints(w[k][p]); W = w; wear(look);
 }
-function index(name, parts) { const L = parts.map(p => W[name][p]), a = new Uint32Array(L.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of L) { a.set(x, i); i += x.length; } geo[name].setIndex(new THREE.BufferAttribute(a, 1)); return a.length; }
+function index(name, parts) { const L = parts.map(p => (W[name] || W.extra)[p]), a = new Uint32Array(L.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of L) { a.set(x, i); i += x.length; } geo[name].setIndex(new THREE.BufferAttribute(a, 1)); return a.length; }
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function paint(l) {
   const knit = KNIT[l.topC], sweater = l.top !== 'vest', gray = ['', '#a5a5aa', '#f4f2ee'], K = sweater && !knit[1] ? gray : knit, L = LEATHER[l.shoesC], C = []; const put = (n, c, stripe = true) => { if (c[1]) C[n] = [...rgb(c[1]), ...rgb(stripe && c[2] || c[1])]; };
   put(1, K, !sweater); if (sweater) put(2, K); put(3, SKIRT[l.skirt]); { const c = SKIRT[l.skirt]; put(12, c[3] ? ['', c[3]] : c); } put(14, PANTS[l.pantsC]); if (l.top === 'pajama') { put(11, ['', K[2]]); put(13, ['', K[2]]); } put(4, L); put(5, L[1] ? L : ['', L[2]]); put(6, TIGHTS[l.tightsC]); put(7, l.scarf === 'stripe' ? STRIPE[l.stripeC] : SCARF[l.scarfC]); put(8, ['', '#2a2830']); put(10, LINING[l.outerC]); if (l.legs === 'tights') put(9, TIGHTS[l.tightsC]);
+  if (l.outer === 'jacket') { put(8, ['', '#2b2d38']); put(10, ['', '#4a4e5e']); put(13, ['', '#d3d8e2']); put(2, ['', '#c3c9d6']); } if (l.bottom === 'cargo') { put(14, ['', '#3c404d']); if (l.outer !== 'robe') put(10, ['', '#4a4e5e']); } if (l.shoes === 'sneaker') { put(13, ['', '#d3d8e2']); put(5, ['', '#30323d']); put(4, ['', '#30323d']); }
   const key = JSON.stringify(C); if (key === painted) return; painted = key; const S = ctx.canvas.width, out = ctx.createImageData(S, S), d = out.data; d.set(orig);
   for (let i = 0, p = 0; i < ids.length; i++, p += 4) { const c = C[ids[i]]; if (!c) continue; const s = map[p] * 1.6 / 255, t = map[p + 1] / 255; d[p] = c[0] * s * (1 - t) + c[3] * t; d[p + 1] = c[1] * s * (1 - t) + c[4] * t; d[p + 2] = c[2] * s * (1 - t) + c[5] * t; }
   ctx.putImageData(out, 0, 0); tex.needsUpdate = true;
 }
 export function wear(l) {
-  look = clean(l); if (!W) return; const pj = look.top === 'pajama', pants = look.bottom === 'pants', slip = look.shoes === 'slipper', sw = look.top !== 'vest', scarf = look.scarf !== 'none', robe = look.outer === 'robe', tights = look.legs === 'tights', boots = look.shoes === 'boots';
-  index('Cloth', ['base', ...(sw || robe ? [] : ['shirt']), ...(scarf ? [] : pj ? ['collar'] : ['collar', 'tie']), ...(pants ? [] : ['skirt'])]); index('ClothShoes', [...(slip ? [] : ['base']), ...(boots ? [] : ['sock'])]); index('Body', ['base', ...(sw ? [] : ['arm']), ...(tights || pants ? [] : ['leg'])]);
-  const n = index('extra', [...(sw ? ['sleeve'] : []), ...(boots ? ['boot'] : []), ...(tights && !pants ? ['tights'] : []), ...(pants ? ['pants'] : []), ...(pj ? ['trim'] : []), ...(scarf ? ['scarf'] : []), ...(robe ? ['robe', 'lining'] : [])]); for (const o of extra) o.visible = n > 0; for (const o of sleeve) o.visible = !sw;
-  paint(look); glasses(look.glasses, FRAME[look.frame][1]); hat(look.hat, look.hat === 'night' ? KNIT[look.topC][1] || '#a5a5aa' : LINING[look.outerC][1]); slippers(slip, SLIP[look.slipC][1]); ride(look.rider); if (api.state.hair !== look.hair) api.hair(look.hair);
+  look = clean(l); if (!W) return; const pj = look.top === 'pajama', pants = look.bottom !== 'skirt', jk = look.outer === 'jacket', cargo = look.bottom === 'cargo', hi = look.shoes === 'sneaker', slip = look.shoes === 'slipper', sw = look.top !== 'vest', scarf = look.scarf !== 'none', robe = look.outer === 'robe', tights = look.legs === 'tights', boots = look.shoes === 'boots';
+  index('Cloth', ['base', ...(sw || robe || jk ? [] : ['shirt']), ...(scarf || jk ? [] : pj ? ['collar'] : ['collar', 'tie']), ...(pants ? [] : ['skirt'])]); index('ClothShoes', [...(slip || hi ? [] : ['base']), ...(boots || hi ? [] : ['sock'])]); index('Body', ['base', ...(sw ? [] : ['arm']), ...(tights || pants ? [] : ['leg'])]);
+  const n = index('extra', [...(sw && !jk ? ['sleeve'] : []), ...(boots ? ['boot'] : []), ...(tights && !pants ? ['tights'] : []), ...(look.bottom === 'pants' ? ['pants'] : []), ...(jk ? ['jacket', 'jackettrim'] : []), ...(cargo ? ['cargo', 'cargotrim'] : []), ...(hi ? ['sneaker', 'sneakerup'] : []), ...(pj && !jk ? ['trim'] : []), ...(scarf ? ['scarf'] : []), ...(robe ? ['robe', 'lining'] : [])]); for (const o of extra) o.visible = n > 0; for (const o of sleeve) o.visible = !sw;
+  { const L = [...(jk ? ['neon_jacket'] : []), ...(cargo ? ['neon_cargo'] : []), ...(hi ? ['neon_sneaker'] : [])]; index('neon', L); neon.mesh.visible = L.length > 0; }
+  paint(look); glasses(look.glasses === 'visor' ? 'none' : look.glasses, FRAME[look.frame][1]); hat(look.hat, look.hat === 'night' ? KNIT[look.topC][1] || '#a5a5aa' : LINING[look.outerC][1]); slippers(slip, SLIP[look.slipC][1]); ride(look.rider); visor(look.glasses === 'visor', look.hat !== 'none'); if (api.state.hair !== look.hair) api.hair(look.hair);
 }
