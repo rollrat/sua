@@ -10,7 +10,7 @@ const SIZES = [['작게', 320], ['보통', 480], ['크게', 680], ['아주 크�
 const DO = { '놀기': [['기타 치기', 'guitar'], ['폰 보기', 'phone'], ['책 읽기', 'read'], ['노트북 하기', 'laptop'], ['공부하기', 'study'], ['마법 쓰기', 'spell'], ['빗자루 타기', 'broom'], ['졸기', 'sleep'], ['창에 걸터앉기', 'climb']], '걷기·달리기': [['걷기', 'walk'], ['달리기', 'run_loop']], '춤': [['춤 1', 'dance1'], ['춤 2', 'dance2'], ['춤 3', 'dance3']], '포즈': [['서 있기', 'idle'], ['브이', 'd_vsign'], ['머리 위 하트', 'd_heart'], ['냥 포즈', 'd_paw'], ['하늘 콕', 'd_point'], ['크로스 스텝', 'd_cross'], ['한 발 턴', 'd_turn'], ['응원 점프', 'd_cheer'], ['손 허리', 'hips'], ['팔짱', 'crossed'], ['뒷짐', 'behind'], ['기지개', 'stretch'], ['쪼그려 앉기', 'crouchK'], ['무릎 꿇고 앉기', 'kneel']] };
 const FACES = [['기본', ''], ['미소', 'smile'], ['활짝', 'laugh'], ['부끄러움', 'shy'], ['우쭐', 'smug'], ['삐짐', 'pout'], ['시큰둥', 'deadpan'], ['놀람', 'surprised'], ['윙크', 'winkLeft']];
 const file = () => path.join(app.getPath('userData'), 'mascot.json');
-const cfg = { size: 480, look: null, auto: true, gravity: true, top: true, hear: true, night: true, day: null, slept: '', talk: true, cat: 'cheese', x: null, y: null };
+const cfg = { size: 480, look: null, auto: true, gravity: true, top: true, hear: true, night: true, day: null, slept: '', talk: true, x: null, y: null };
 const speed = { x: 0, y: 0 }; let home = null, back = 0, dropped = false;                                  // home: 사용자가 직접 앉혀 둔 창과 자리.  가려지거나 최소화되면 내려왔다가 다시 보이면 돌아간다
 let win, tray, ward = null, x = 0, y = 0, vy = 0, walk = 0, press = null, held = false, shown = '', last = 0, perch = null, hop = null, flight = null, self = 0, falling = false, catching = false, idle = 0, low = false; const seen = {};
 const mineFile = () => path.join(app.getPath('userData'), 'mine.json'); let mine = [], naming = null;
@@ -59,14 +59,14 @@ function tick() {                                          // 창 위치: 들고
   if (!win || win.isDestroyed()) return;
   const now = performance.now(), dt = Math.min(.05, (now - last) / 1000), c = screen.getCursorScreenPoint(), every = (k, ms) => now - (seen[k] || 0) >= ms && (seen[k] = now, true); last = now; if (every('idle', 500)) { idle = powerMonitor.getSystemIdleTime(); low = powerMonitor.isOnBatteryPower(); }
   if (press && !held && Math.hypot(c.x - press.x, c.y - press.y) > 5) { held = true; perch = hop = flight = home = null; }
-  const a = area(), m = cfg.size * .12, lo = a.x + m, hi = a.x + a.width - m, ground = a.y + a.height; let edge = 0, air = false, room = null; const x0 = x, y0 = y;
+  const a = area(), m = cfg.size * .12, lo = a.x + m, hi = a.x + a.width - m, ground = a.y + a.height; let edge = 0, air = false; const x0 = x, y0 = y;
   if (held) { x = c.x - press.dx; y = c.y - press.dy; vy = 0; }
   else if (flight) soar(dt, a, lo, hi, ground);
   else if (hop) {
     const to = hop.to || spot(hop); if (!to) { hop = null; falling = true; air = true; }
     else { air = true; if (hop.wait > 0) hop.wait -= dt; else arc(dt, to); if (hop.k >= 1) { if (hop.h) { perch = { h: hop.h, off: hop.off }; air = false; } else air = false; hop = null; } }
   } else if (perch) {
-    const p = spot(perch), hid = p && every('list', 200) && w32.topAt(w32.list(), p.x, p.y - px(SEAT) + 4)?.h !== perch.h; if (p && !hid) { x = p.x; y = p.y; room = [Math.min(p.l, x - a.x) / px(1), Math.min(p.r, a.x + a.width - x) / px(1)]; } else { perch = null; falling = air = true; }          // 창이 닫히거나, 최소화되거나, 가려지면 떨어진다
+    const p = spot(perch), hid = p && every('list', 200) && w32.topAt(w32.list(), p.x, p.y - px(SEAT) + 4)?.h !== perch.h; if (p && !hid) { x = p.x; y = p.y; } else { perch = null; falling = air = true; }          // 창이 닫히거나, 최소화되거나, 가려지면 떨어진다
   } else {
     if (y > ground) y = ground; const was = y; if (catching && caught(y - 25)) air = false;
     else if ((cfg.gravity || falling) && y < ground - .5) { vy += px(11) * dt; y = Math.min(ground, y + vy * dt); air = y < ground - .5; if (catching && caught(was)) air = false; } else { vy = 0; falling = catching = dropped = false; }
@@ -77,7 +77,7 @@ function tick() {                                          // 창 위치: 들고
   const on = perch || hop?.h && hop.k > .5 && hop; const up = cfg.top || !!on; if (win.isAlwaysOnTop() !== up) win.setAlwaysOnTop(up); if (on && every('above', 30) && w32.above(on.h, self)) win.moveTop();          // 다리가 늘 그 창 앞으로 내려오게
   const ev = 1 - Math.exp(-dt * 30); if (dt > 0) { speed.x += ((x - x0) / dt / px(1) - speed.x) * ev; speed.y += ((y - y0) / dt / px(1) - speed.y) * ev; }
   const b = box(), k = JSON.stringify(b); if (k !== shown) { shown = k; win.setBounds(b); }
-  send('state', { cx: c.x - b.x, cy: c.y - b.y, held, air, vx: speed.x, vy: hop ? hop.vy : vy ? vy / px(1) : speed.y, hop: hop ? { k: hop.k, wait: hop.wait > 0, sit: !!hop.h, dir: Math.sign((hop.to ? hop.to.x : spot(hop)?.x ?? hop.x) - hop.x) } : null, edge, auto: cfg.auto, pressed: !!press, perch: !!perch, pin: !!perch && home?.h === perch.h, idle, low, fly: flight ? flight.dir : 0, dress: !!ward, talk: cfg.talk, cat: cfg.cat, room: room || [(x - a.x) / px(1), (a.x + a.width - x) / px(1)] });
+  send('state', { cx: c.x - b.x, cy: c.y - b.y, held, air, vx: speed.x, vy: hop ? hop.vy : vy ? vy / px(1) : speed.y, hop: hop ? { k: hop.k, wait: hop.wait > 0, sit: !!hop.h, dir: Math.sign((hop.to ? hop.to.x : spot(hop)?.x ?? hop.x) - hop.x) } : null, edge, auto: cfg.auto, pressed: !!press, perch: !!perch, pin: !!perch && home?.h === perch.h, idle, low, fly: flight ? flight.dir : 0, dress: !!ward, talk: cfg.talk });
 }
 function release() { if (!press) return; const was = held; press = null; held = false; if (was) { if (!place()) catching = dropped = true; save(); } else send('poke'); }
 function wardrobe() {                                      // 옷장 창: 캐릭터 옆, 자리가 있는 쪽에 연다
@@ -96,7 +96,6 @@ function menu() {
     { label: '옷장 열기', click: wardrobe }, { label: '옷 세트', submenu: [['교복', 'uniform'], ['겨울 사복', 'winter'], ['도서부', 'library'], ['마법학교', 'magic'], ['잠옷', 'pajama'], ['산타', 'santa'], ['랜덤', 'random']].map(([label, v]) => ({ label, click: () => send('do', { preset: v }) })) },
     { label: '머리', submenu: [['긴 생머리', 'A'], ['포니테일', 'P']].map(([label, v]) => ({ label, type: 'radio', checked: (cfg.look?.hair || 'A') === v, click: () => send('do', { part: { hair: v } }) })) },
     { label: '머리 위 친구', submenu: [['없음', 'none'], ['클로드', 'clawd'], ['도마뱀 강아지', 'doggo']].map(([label, v]) => ({ label, type: 'radio', checked: (cfg.look?.rider || 'none') === v, click: () => send('do', { part: { rider: v } }) })) },
-    { label: '고양이', submenu: [['치즈', 'cheese'], ['회색', 'gray'], ['검정', 'black'], ['흰색', 'white'], ['없음', 'none']].map(([label, v]) => ({ label, type: 'radio', checked: cfg.cat === v, click: () => set('cat', v) })) },
     { label: '크기', submenu: SIZES.map(([label, v]) => ({ label, type: 'radio', checked: cfg.size === v, click: () => set('size', v) })).concat([{ type: 'separator' }, { label: '조금 크게', click: () => resize(2) }, { label: '조금 작게', click: () => resize(-2) }, { label: '수아 위에서 Ctrl+휠로도 바뀜', enabled: false }]) }, { type: 'separator' },
     check('알아서 움직이기', 'auto'), check('노래가 나오면 반응하기', 'hear'), check('가끔 말 걸기', 'talk'), check('밤에는 잠옷으로 갈아입기', 'night'), check('놓으면 바닥으로 떨어지기', 'gravity'), check('항상 위에 표시', 'top'), { label: '윈도우 시작할 때 자동 실행', type: 'checkbox', checked: app.getLoginItemSettings(boot()).openAtLogin, click: i => app.setLoginItemSettings({ openAtLogin: i.checked, ...boot() }) }, { type: 'separator' },
     { label: '종료', click: () => app.quit() }
